@@ -13,6 +13,7 @@ import { formatDateTime } from "@/lib/utils";
 import { PageToolbar } from "@/components/layouts/AppLayout";
 import { Button } from "@/components/ui/button";
 import type { DatabaseSnapshot } from "@/types/erp";
+import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 
 export default function BackupPage() {
   const [confirmRestore, setConfirmRestore] = useState(false);

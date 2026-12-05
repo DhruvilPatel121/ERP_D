@@ -58,17 +58,30 @@ export function completeSetup(): void {
 }
 
 export function getAuthState(): AuthState {
-  return load<AuthState>(KEYS.auth, {
+  const fallback: AuthState = {
     isAuthenticated: false,
     userId: '',
     role: 'admin',
     isSetupComplete: isSetupComplete(),
-  });
+  };
+  try {
+    // Clean up any legacy persistent auth from localStorage so closing the app always logs out
+    localStorage.removeItem(KEYS.auth);
+    const raw = sessionStorage.getItem(KEYS.auth);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as AuthState;
+  } catch {
+    return fallback;
+  }
 }
 
 export function setAuthState(state: Partial<AuthState>): void {
   const current = getAuthState();
-  save(KEYS.auth, { ...current, ...state });
+  try {
+    sessionStorage.setItem(KEYS.auth, JSON.stringify({ ...current, ...state }));
+  } catch (e) {
+    console.error('Failed to save auth state:', e);
+  }
 }
 
 // Simple hash (demo — in Electron would use bcrypt)

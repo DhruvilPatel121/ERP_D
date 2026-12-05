@@ -1,12 +1,14 @@
 {
   "name": "aaradhana-silver-erp",
   "version": "0.0.1",
+  "description": "Aaradhana Silver Manufacturing ERP - Complete manufacturing management system for silver jewelry",
+  "author": "Aaradhana Silver",
   "type": "module",
   "main": "electron/dist/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:electron": "tsc -p electron/tsconfig.json && node -e \"require('fs').renameSync('electron/dist/main.js', 'electron/dist/main.cjs')\"",
+    "build:electron": "tsc -p electron/tsconfig.json && node -e \"const fs=require('fs');fs.renameSync('electron/dist/main.js','electron/dist/main.cjs');fs.copyFileSync('electron/preload.cjs','electron/dist/preload.cjs');\"",
     "electron:dev": "concurrently \"pnpm dev\" \"wait-on http://localhost:5173 && pnpm build:electron && electron .\"",
     "electron:build": "pnpm build && pnpm build:electron && electron-builder",
     "electron:build:win": "pnpm build && pnpm build:electron && electron-builder --win",

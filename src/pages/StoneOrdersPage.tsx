@@ -29,6 +29,7 @@ import {
   FileText,
   ChevronDown,
 } from "lucide-react";
+import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 import {
   getOrders,
   addOrder,
@@ -581,10 +582,15 @@ export default function StoneOrdersPage() {
     [selectedOrder],
   );
 
+  // Keyboard navigation for list view
+  const { containerRef: listKeyboardRef } = useKeyboardNavigation({
+    onNew: () => setViewMode("new"),
+  });
+
   // ── Render ───────────────────────────────────────────────────────────────
   if (viewMode === "list") {
     return (
-      <div className="page-panel">
+      <div className="page-panel" ref={listKeyboardRef}>
         <PageToolbar
           title="Stone Orders"
           subtitle="Manage stone setting orders"
@@ -629,7 +635,7 @@ export default function StoneOrdersPage() {
               className="h-7 text-xs"
             />
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-7 text-xs w-32">
+              <SelectTrigger className="h-7 text-xs w-32" data-kbd-field>
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -642,7 +648,7 @@ export default function StoneOrdersPage() {
               </SelectContent>
             </Select>
             <Select value={yearFilter} onValueChange={setYearFilter}>
-              <SelectTrigger className="h-7 text-xs w-28">
+              <SelectTrigger className="h-7 text-xs w-28" data-kbd-field>
                 <SelectValue placeholder="Year" />
               </SelectTrigger>
               <SelectContent>
@@ -655,7 +661,7 @@ export default function StoneOrdersPage() {
               </SelectContent>
             </Select>
             <Select value={monthFilter} onValueChange={setMonthFilter}>
-              <SelectTrigger className="h-7 text-xs w-28">
+              <SelectTrigger className="h-7 text-xs w-28" data-kbd-field>
                 <SelectValue placeholder="Month" />
               </SelectTrigger>
               <SelectContent>
@@ -792,7 +798,7 @@ export default function StoneOrdersPage() {
               className="h-7 text-xs"
             />
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-7 text-xs w-32">
+              <SelectTrigger className="h-7 text-xs w-32" data-kbd-field>
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -805,7 +811,7 @@ export default function StoneOrdersPage() {
               </SelectContent>
             </Select>
             <Select value={yearFilter} onValueChange={setYearFilter}>
-              <SelectTrigger className="h-7 text-xs w-28">
+              <SelectTrigger className="h-7 text-xs w-28" data-kbd-field>
                 <SelectValue placeholder="Year" />
               </SelectTrigger>
               <SelectContent>
@@ -818,7 +824,7 @@ export default function StoneOrdersPage() {
               </SelectContent>
             </Select>
             <Select value={monthFilter} onValueChange={setMonthFilter}>
-              <SelectTrigger className="h-7 text-xs w-28">
+              <SelectTrigger className="h-7 text-xs w-28" data-kbd-field>
                 <SelectValue placeholder="Month" />
               </SelectTrigger>
               <SelectContent>
@@ -913,7 +919,7 @@ export default function StoneOrdersPage() {
                   toast.success(`Status updated to ${newStatus}`);
                 }}
               >
-                <SelectTrigger className="h-7 text-xs w-32">
+                <SelectTrigger className="h-7 text-xs w-32" data-kbd-field>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1202,6 +1208,14 @@ function StoneOrderFormView({ onCancel }: { onCancel: () => void }) {
   );
   const microDiamonds = useMemo(() => getMicroDiamonds(), []);
   const adDiamonds = useMemo(() => getADDiamonds(), []);
+
+  // Keyboard navigation for the form
+  const { containerRef: formKeyboardRef } = useKeyboardNavigation({
+    onSubmit: () => form.handleSubmit(onSubmit)(),
+    onCancel: onCancel,
+    enableEnterNavigation: true,
+    enableArrowKeys: true,
+  });
 
   const normalizeSize = (size: string) => {
     if (!size) return "";
@@ -1505,7 +1519,7 @@ function StoneOrderFormView({ onCancel }: { onCancel: () => void }) {
   };
 
   return (
-    <div className="page-panel">
+    <div className="page-panel" ref={formKeyboardRef}>
       <PageToolbar
         title="New Stone Order"
         subtitle="Create a new stone setting order"
@@ -1524,7 +1538,7 @@ function StoneOrderFormView({ onCancel }: { onCancel: () => void }) {
 
       <div className="page-panel-content">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
             {/* Customer & Date */}
             <div className="card-l1 p-3">
               <div className="grid grid-cols-2 gap-4">

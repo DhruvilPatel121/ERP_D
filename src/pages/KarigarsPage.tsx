@@ -23,6 +23,7 @@ import {
   Calendar,
   Settings2,
 } from "lucide-react";
+import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 import {
   getKarigars,
   addKarigar,
@@ -309,6 +310,14 @@ function KarigarFormPage({
         },
   });
 
+  // Keyboard navigation for the form
+  const { containerRef: formKeyboardRef } = useKeyboardNavigation({
+    onSubmit: () => form.handleSubmit(onSubmit)(),
+    onCancel: onCancel,
+    enableEnterNavigation: true,
+    enableArrowKeys: true,
+  });
+
   const onSubmit: SubmitHandler<FormValues> = (v) => {
     try {
       if (karigar) {
@@ -326,7 +335,7 @@ function KarigarFormPage({
   };
 
   return (
-    <div className="page-panel">
+    <div className="page-panel" ref={formKeyboardRef}>
       <div className="page-panel-header">
         <button
           onClick={onCancel}
@@ -366,7 +375,7 @@ function KarigarFormPage({
       </div>
       <div className="page-panel-body">
         <Form {...form}>
-          <form className="max-w-xl mx-auto flex flex-col gap-4">
+          <form onSubmit={(e) => e.preventDefault()} className="max-w-xl mx-auto flex flex-col gap-4">
             <div className="card-l1">
               <div className="px-4 py-2.5 border-b border-border bg-muted/30">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -437,7 +446,7 @@ function KarigarFormPage({
                           value={field.value}
                           onValueChange={field.onChange}
                         >
-                          <SelectTrigger className="h-8 text-sm">
+                          <SelectTrigger className="h-8 text-sm" data-kbd-field>
                             <SelectValue placeholder="Select type" />
                           </SelectTrigger>
                           <SelectContent>
@@ -653,7 +662,7 @@ function DiceRangePanel({
                       setForm((f) => ({ ...f, karigarId: v }))
                     }
                   >
-                    <SelectTrigger className="h-8 text-xs mt-1">
+                    <SelectTrigger className="h-8 text-xs mt-1" data-kbd-field>
                       <SelectValue placeholder="Select karigar" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1191,7 +1200,7 @@ function KarigarDetailPage({
                 className="h-6 w-36 text-xs"
               />
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="h-6 w-36 text-xs">
+                <SelectTrigger className="h-6 w-36 text-xs" data-kbd-field>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1223,7 +1232,7 @@ function KarigarDetailPage({
                   setMonthFilter("all");
                 }}
               >
-                <SelectTrigger className="h-6 w-24 text-xs">
+                <SelectTrigger className="h-6 w-24 text-xs" data-kbd-field>
                   <SelectValue placeholder="Year" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1237,7 +1246,7 @@ function KarigarDetailPage({
               </Select>
               {yearFilter !== "all" && (
                 <Select value={monthFilter} onValueChange={setMonthFilter}>
-                  <SelectTrigger className="h-6 w-28 text-xs">
+                  <SelectTrigger className="h-6 w-28 text-xs" data-kbd-field>
                     <SelectValue placeholder="Month" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1375,6 +1384,14 @@ function KarigarListPage({
   const [yearFilter, setYearFilter] = useState("all");
   const [deleteTarget, setDeleteTarget] = useState<Karigar | null>(null);
 
+  // Keyboard navigation for list view
+  const { containerRef: listKeyboardRef } = useKeyboardNavigation({
+    onNew: onAdd,
+    onCancel: () => {
+      if (deleteTarget) setDeleteTarget(null);
+    },
+  });
+
   const years = useMemo(() => {
     const set = new Set(
       karigars.map((k) => k.createdAt?.slice(0, 4)).filter(Boolean) as string[],
@@ -1396,7 +1413,7 @@ function KarigarListPage({
   const label = karigarType === "wax" ? "Wax Karigar" : "Stone Karigar";
 
   return (
-    <div className="page-panel">
+    <div className="page-panel" ref={listKeyboardRef}>
       <div className="page-panel-header">
         <button
           onClick={onBack}
@@ -1438,7 +1455,7 @@ function KarigarListPage({
           className="w-48 h-7 text-xs"
         />
         <Select value={yearFilter} onValueChange={setYearFilter}>
-          <SelectTrigger className="h-7 w-24 text-xs">
+          <SelectTrigger className="h-7 w-24 text-xs" data-kbd-field>
             <SelectValue placeholder="Year" />
           </SelectTrigger>
           <SelectContent>

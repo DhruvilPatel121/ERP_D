@@ -20,6 +20,7 @@ import {
   Calendar,
   Filter,
 } from "lucide-react";
+import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 import {
   getCustomers,
   addCustomer,
@@ -130,6 +131,14 @@ function CustomerFormPage({
         },
   });
 
+  // Keyboard navigation for the form
+  const { containerRef: formKeyboardRef } = useKeyboardNavigation({
+    onSubmit: () => form.handleSubmit(onSubmit)(),
+    onCancel: onCancel,
+    enableEnterNavigation: true,
+    enableArrowKeys: true,
+  });
+
   const onSubmit: SubmitHandler<FormValues> = (values) => {
     try {
       if (customer) {
@@ -147,7 +156,7 @@ function CustomerFormPage({
   };
 
   return (
-    <div className="page-panel">
+    <div className="page-panel" ref={formKeyboardRef}>
       <div className="page-panel-header">
         <button
           onClick={onCancel}
@@ -187,7 +196,7 @@ function CustomerFormPage({
       </div>
       <div className="page-panel-body">
         <Form {...form}>
-          <form className="max-w-xl mx-auto flex flex-col gap-4">
+          <form onSubmit={(e) => e.preventDefault()} className="max-w-xl mx-auto flex flex-col gap-4">
             <div className="card-l1">
               <div className="px-4 py-2.5 border-b border-border bg-muted/30">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -789,7 +798,7 @@ function CustomerDetailPage({
                 className="h-6 w-36 text-xs"
               />
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="h-6 w-32 text-xs">
+                <SelectTrigger className="h-6 w-32 text-xs" data-kbd-field>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -821,7 +830,7 @@ function CustomerDetailPage({
                   setMonthFilter("all");
                 }}
               >
-                <SelectTrigger className="h-6 w-24 text-xs">
+                <SelectTrigger className="h-6 w-24 text-xs" data-kbd-field>
                   <SelectValue placeholder="Year" />
                 </SelectTrigger>
                 <SelectContent>
@@ -835,7 +844,7 @@ function CustomerDetailPage({
               </Select>
               {yearFilter !== "all" && (
                 <Select value={monthFilter} onValueChange={setMonthFilter}>
-                  <SelectTrigger className="h-6 w-28 text-xs">
+                  <SelectTrigger className="h-6 w-28 text-xs" data-kbd-field>
                     <SelectValue placeholder="Month" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1017,6 +1026,17 @@ export default function CustomersPage() {
     refresh();
   };
 
+  // Keyboard navigation for list view
+  const { containerRef: listKeyboardRef } = useKeyboardNavigation({
+    onNew: () => {
+      setSelected(undefined);
+      setView("add");
+    },
+    onCancel: () => {
+      if (deleteTarget) setDeleteTarget(null);
+    },
+  });
+
   if (view === "add")
     return (
       <CustomerFormPage
@@ -1062,7 +1082,7 @@ export default function CustomersPage() {
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full" ref={listKeyboardRef}>
       <PageToolbar
         breadcrumbs={[{ label: "Customers" }]}
         title="Customer Master"
@@ -1089,7 +1109,7 @@ export default function CustomersPage() {
           className="w-56 h-7 text-xs"
         />
         <Select value={yearFilter} onValueChange={setYearFilter}>
-          <SelectTrigger className="h-7 w-28 text-xs">
+          <SelectTrigger className="h-7 w-28 text-xs" data-kbd-field>
             <SelectValue placeholder="Year" />
           </SelectTrigger>
           <SelectContent>

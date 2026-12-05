@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import type { ActivityLog } from "@/types/erp";
+import { useKeyboardNavigation, useTableKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 
 const ACTION_COLORS: Record<string, string> = {
   created: "bg-green-100 text-green-700",
@@ -57,6 +58,13 @@ export default function ActivityPage() {
     });
   }, [logs, search, entityFilter, actionFilter]);
 
+  // Keyboard navigation for activity log table
+  const { selectedIndex: selectedLogIndex } = useTableKeyboardNavigation(filtered, {
+    onSelect: (log) => {
+      // Activity logs are read-only, no action needed
+    },
+  });
+
   return (
     <div className="flex flex-col h-full">
       <PageToolbar
@@ -74,7 +82,7 @@ export default function ActivityPage() {
           className="h-7 w-56 text-xs"
         />
         <Select value={entityFilter} onValueChange={setEntityFilter}>
-          <SelectTrigger className="h-7 w-36 text-xs">
+          <SelectTrigger className="h-7 w-36 text-xs" data-kbd-field>
             <SelectValue placeholder="Entity" />
           </SelectTrigger>
           <SelectContent>
@@ -87,7 +95,7 @@ export default function ActivityPage() {
           </SelectContent>
         </Select>
         <Select value={actionFilter} onValueChange={setActionFilter}>
-          <SelectTrigger className="h-7 w-32 text-xs">
+          <SelectTrigger className="h-7 w-32 text-xs" data-kbd-field>
             <SelectValue placeholder="Action" />
           </SelectTrigger>
           <SelectContent>

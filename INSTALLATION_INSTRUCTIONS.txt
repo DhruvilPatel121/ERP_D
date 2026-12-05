@@ -1,0 +1,80 @@
+=====================================================
+AARADHANA SILVER ERP - INSTALLATION INSTRUCTIONS
+=====================================================
+
+For Users Receiving This Application
+========================================
+
+STEP 1: PREREQUISITES
+-----------------------
+You need to have Node.js installed on your computer.
+Download from: https://nodejs.org/ (LTS version recommended)
+
+STEP 2: INSTALLATION
+------------------
+1. Open Command Prompt or PowerShell
+2. Navigate to the folder where you received this application
+3. Run the following command:
+
+   npm install
+
+   This will install all required dependencies (may take a few minutes)
+
+STEP 3: RUNNING THE APPLICATION
+-------------------------------
+Option A: Double-click the batch file (Recommended)
+   - Double-click: AaradhanaSilverERP.bat
+   - The application will start automatically
+   - It will open in your default web browser at http://localhost:5173
+
+Option B: Manual Start
+   - In Command Prompt, run:
+     npm run dev
+   - The application will start automatically
+
+STEP 4: FIRST TIME SETUP
+------------------------
+On first launch, you'll be prompted to:
+- Create your business details (name, address, contact)
+- Add your karigars (workers)
+- Add your patterns (jewelry designs)
+- Add your stone inventory
+
+STEP 5: PORT CONFLICTS
+--------------------
+If port 5173 is already in use, the application will automatically
+try the next available port (5174, 5175, etc.).
+
+=====================================================
+SYSTEM REQUIREMENTS
+=====================================================
+
+- Windows 10 or later
+- Node.js 18 or later
+- At least 4GB RAM
+- 2GB free disk space
+
+=====================================================
+TROUBLESHOOTING
+=====================================================
+
+Application won't start?
+- Make sure Node.js is installed
+- Run 'npm install' again
+- Check if another application is using port 5173
+
+Installation failed?
+- Ensure you have internet connection
+- Try running Command Prompt as Administrator
+- Delete node_modules folder and try again
+
+=====================================================
+CONTACT SUPPORT
+=====================================================
+
+For technical support, contact:
+Aaradhana Silver Manufacturing
+Email: [Your Email]
+Phone: [Your Phone]
+
+=====================================================

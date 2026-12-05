@@ -48,6 +48,7 @@ import {
 import { generateOrderPdf } from "@/lib/orderPdf";
 import { PageToolbar } from "@/components/layouts/AppLayout";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 import { KarigarSplitEditor } from "@/components/common/KarigarSplitEditor";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -606,6 +607,13 @@ export default function OrderDetailPage() {
   const [statusNotes, setStatusNotes] = useState("");
   const [generatingImg, setGeneratingImg] = useState(false);
   const [karigarType, setKarigarType] = useState<"wax" | "stone">("wax");
+
+  // Keyboard navigation: Escape to go back
+  const { containerRef: pageRef } = useKeyboardNavigation({
+    onCancel: () => navigate("/orders"),
+    enableEnterNavigation: false,
+    enableArrowKeys: false,
+  });
   const cardRef = useRef<HTMLDivElement>(null);
   const appSettings = useMemo(() => getAppSettings(), []);
 
@@ -1270,7 +1278,7 @@ export default function OrderDetailPage() {
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full" ref={pageRef}>
       {/* Toolbar */}
       <PageToolbar
         breadcrumbs={[

@@ -1,0 +1,157 @@
+=====================================================
+KEYBOARD NAVIGATION GUIDE
+=====================================================
+
+The ERP application now features complete keyboard navigation
+similar to desktop applications. All forms, lists, and dashboard
+cards support efficient keyboard-only operation.
+
+=====================================================
+GLOBAL KEYBOARD SHORTCUTS
+=====================================================
+
+Forms (All Order/Customer/Pattern/Karigar Forms):
+-------------------------------------------------------
+Enter Key:     Move to next field (submit on last field)
+Arrow Down:    Move to next field
+Arrow Up:      Move to previous field
+Escape:        Cancel/close form
+Ctrl+Enter:    Submit form immediately
+Ctrl+S:        Save (where applicable)
+Ctrl+N:        Create new item (in list views)
+Delete:        Delete selected item (in list views)
+F2:            Edit selected item (in list views)
+
+Tables/Lists:
+--------------
+Arrow Up/Down: Navigate between rows/items
+Enter:         Open selected item/navigate to page
+F2:            Edit selected item
+Delete:        Delete selected item
+Home:          Go to first row/item
+End:           Go to last row/item
+
+=====================================================
+DASHBOARD NAVIGATION
+=====================================================
+
+KPI Cards (Keyboard Selectable):
+---------------------------------
+- Arrow Up/Down: Navigate between KPI cards
+- Enter: Navigate to the selected page
+- Cards: Customers, Patterns, Orders, Production, Stones,
+          Wax Orders, Stone Orders, Completed, Karigars
+
+Recent Orders Table:
+-------------------
+- Arrow Up/Down: Navigate between order rows
+- Enter: Open order detail page
+- Click also works for navigation
+
+=====================================================
+PAGE-SPECIFIC NAVIGATION
+=====================================================
+
+Orders Page (Main):
+-------------------
+- Ctrl+N: Create new order
+- Escape: Close delete confirmation
+- Enter: Navigate between fields (in form)
+
+Wax Orders Page:
+----------------
+- Ctrl+N: Create new wax order
+- Escape: Close delete confirmation
+- Enter: Navigate between fields (in form)
+
+Stone Orders Page:
+------------------
+- Ctrl+N: Create new stone order
+- Escape: Close delete confirmation
+- Enter: Navigate between fields (in form)
+
+Customers Page:
+---------------
+- Ctrl+N: Add new customer
+- Escape: Close delete confirmation
+- Enter: Move between form fields (in add/edit)
+- Arrow keys: Navigate form fields
+
+Patterns Page:
+---------------
+- Ctrl+N: Add new pattern
+- Escape: Close delete confirmation
+- Enter: Move between form fields (in add/edit)
+- Arrow keys: Navigate form fields
+
+Karigars Page:
+---------------
+- Ctrl+N: Add new karigar
+- Escape: Close delete confirmation
+- Enter: Move between form fields (in add/edit)
+- Arrow keys: Navigate form fields
+
+=====================================================
+FORM BEHAVIOR
+=====================================================
+
+Auto-Focus:
+-----------
+- First input field automatically focuses when form opens
+- Text is automatically selected for easy replacement
+
+Field Navigation:
+----------------
+- Enter moves to next field (not textarea)
+- In textarea: Enter creates new line, Ctrl+Enter submits
+- Arrow keys move between fields
+- When on last field: Enter submits form
+
+Select Dropdowns:
+-----------------
+- Enter selects value and moves to next field
+- Arrow keys navigate options
+- Escape closes dropdown without selection
+
+=====================================================
+DASHBOARD-SPECIFIC BEHAVIOR
+=====================================================
+
+KPI Card Navigation:
+--------------------
+- Use Arrow Up/Down to navigate between KPI cards
+- Selected card shows blue outline highlight
+- Press Enter to navigate to the selected page
+- Mouse click also works as before
+
+Recent Orders:
+-------------
+- Use Arrow Up/Down to navigate between order rows
+- Press Enter to open order detail page
+- Mouse click also works as before
+
+=====================================================
+TIPS FOR EFFICIENT DATA ENTRY
+=====================================================
+
+1. Use Enter instead of Tab for faster navigation
+2. Text auto-selects on focus - just type to replace
+3. Use Ctrl+Enter to submit without reaching last field
+4. Use Escape to quickly cancel/close forms
+5. Use arrow keys to navigate tables and lists
+6. Use Ctrl+N to quickly create new items from list views
+7. On Dashboard: Use arrows to select cards, Enter to navigate
+
+=====================================================
+NOTES
+=====================================================
+
+- All form fields support keyboard navigation
+- Keyboard shortcuts work consistently across all pages
+- Navigation mimics traditional desktop applications
+- Mouse still available for all operations
+- Keyboard shortcuts are discoverable and intuitive
+- Dashboard cards are fully keyboard-navigable
+- Recent orders table supports keyboard navigation
+
+=====================================================

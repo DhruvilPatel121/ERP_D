@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AppSettings } from "@/types/erp";
+import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 
 const businessSchema = z.object({
   businessName: z.string().min(1, "Business name required"),
@@ -151,6 +152,25 @@ export default function SettingsPage() {
   const DEFAULT_WAX_MSG = `Wax Work Order\nOrder No: {{orderNumber}}\nCustomer: {{party}}\nPattern: {{pattern}}\nOrder Qty: {{orderQuantity}}\nFinished Pieces: {{finishedPieces}}\nTree Size: {{treeSize}}\nNo. of Trees: {{waxTrees}}\n\nPlease complete and inform when done.`;
   const DEFAULT_STONE_MSG = `Stone Setting Work Order\nOrder No: {{orderNumber}}\nCustomer: {{party}}\nPattern: {{pattern}}\nPieces for Setting: {{finishedPieces}}\n\nStone Requirements:\n{{stoneRequirements}}\n\nPlease complete and inform when done.`;
 
+  // Keyboard navigation for forms
+  const { containerRef: businessRef } = useKeyboardNavigation({
+    onSubmit: () => businessForm.handleSubmit(onSaveBusiness)(),
+    enableEnterNavigation: true,
+    enableArrowKeys: true,
+  });
+
+  const { containerRef: appRef } = useKeyboardNavigation({
+    onSubmit: () => appForm.handleSubmit(onSaveApp)(),
+    enableEnterNavigation: true,
+    enableArrowKeys: true,
+  });
+
+  const { containerRef: passwordRef } = useKeyboardNavigation({
+    onSubmit: () => passwordForm.handleSubmit(onChangePassword)(),
+    enableEnterNavigation: true,
+    enableArrowKeys: true,
+  });
+
   return (
     <div className="flex flex-col h-full">
       <PageToolbar
@@ -187,7 +207,7 @@ export default function SettingsPage() {
 
             {/* Business */}
             <TabsContent value="business" className="mt-0 flex flex-col gap-4">
-              <div className="card-l1">
+              <div className="card-l1" ref={businessRef}>
                 <div className="px-4 py-2.5 border-b border-border bg-muted/30 flex items-center justify-between">
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                     Business Information
@@ -201,7 +221,7 @@ export default function SettingsPage() {
                   </Button>
                 </div>
                 <Form {...businessForm}>
-                  <form className="px-4 py-1">
+                  <form onSubmit={(e) => e.preventDefault()} className="px-4 py-1">
                     <FieldRow label="Business Name *">
                       <FormField
                         control={businessForm.control}
@@ -308,7 +328,7 @@ export default function SettingsPage() {
                 </Form>
               </div>
 
-              <div className="card-l1">
+              <div className="card-l1" ref={passwordRef}>
                 <div className="px-4 py-2.5 border-b border-border bg-muted/30 flex items-center justify-between">
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                     Change Password
@@ -323,7 +343,7 @@ export default function SettingsPage() {
                   </Button>
                 </div>
                 <Form {...passwordForm}>
-                  <form className="px-4 py-1">
+                  <form onSubmit={(e) => e.preventDefault()} className="px-4 py-1">
                     <FieldRow label="Current Password">
                       <FormField
                         control={passwordForm.control}
@@ -385,7 +405,7 @@ export default function SettingsPage() {
 
             {/* Application */}
             <TabsContent value="app" className="mt-0">
-              <div className="card-l1">
+              <div className="card-l1" ref={appRef}>
                 <div className="px-4 py-2.5 border-b border-border bg-muted/30 flex items-center justify-between">
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                     Application Settings
@@ -399,7 +419,7 @@ export default function SettingsPage() {
                   </Button>
                 </div>
                 <Form {...appForm}>
-                  <form className="px-4 py-1">
+                  <form onSubmit={(e) => e.preventDefault()} className="px-4 py-1">
                     <FieldRow label="Piece Rounding Mode">
                       <FormField
                         control={appForm.control}
@@ -410,7 +430,7 @@ export default function SettingsPage() {
                               value={field.value}
                               onValueChange={field.onChange}
                             >
-                              <SelectTrigger className="h-8 text-sm">
+                              <SelectTrigger className="h-8 text-sm" data-kbd-field>
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>

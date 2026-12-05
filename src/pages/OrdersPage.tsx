@@ -29,6 +29,7 @@ import {
   ChevronDown,
   Gem,
 } from "lucide-react";
+import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 import {
   getOrders,
   addOrder,
@@ -429,7 +430,7 @@ function PartyOrdersPage({
           className="w-44 h-7 text-xs"
         />
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-7 w-40 text-xs">
+          <SelectTrigger className="h-7 w-40 text-xs" data-kbd-field>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -448,7 +449,7 @@ function PartyOrdersPage({
             setMonthFilter("all");
           }}
         >
-          <SelectTrigger className="h-7 w-24 text-xs">
+          <SelectTrigger className="h-7 w-24 text-xs" data-kbd-field>
             <SelectValue placeholder="Year" />
           </SelectTrigger>
           <SelectContent>
@@ -462,7 +463,7 @@ function PartyOrdersPage({
         </Select>
         {yearFilter !== "all" && (
           <Select value={monthFilter} onValueChange={setMonthFilter}>
-            <SelectTrigger className="h-7 w-28 text-xs">
+            <SelectTrigger className="h-7 w-28 text-xs" data-kbd-field>
               <SelectValue placeholder="Month" />
             </SelectTrigger>
             <SelectContent>
@@ -829,6 +830,14 @@ function NewOrderPage({ onClose }: { onClose: () => void }) {
     () => karigars.filter((k) => k.type === "stone"),
     [karigars],
   );
+
+  // Keyboard navigation for the form
+  const { containerRef: formKeyboardRef } = useKeyboardNavigation({
+    onSubmit: () => form.handleSubmit(onSubmit)(),
+    onCancel: onClose,
+    enableEnterNavigation: true,
+    enableArrowKeys: true,
+  });
 
   const customerOptions: ComboboxOption[] = useMemo(
     () => customers.map((c) => ({ value: c.id, label: c.partyName })),
@@ -1240,7 +1249,7 @@ function NewOrderPage({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="page-panel">
+    <div className="page-panel" ref={formKeyboardRef}>
       <div className="page-panel-header">
         <button
           onClick={onClose}
@@ -1279,7 +1288,7 @@ function NewOrderPage({ onClose }: { onClose: () => void }) {
 
       <div className="page-panel-body">
         <Form {...form}>
-          <form className="flex flex-col gap-6">
+          <form className="flex flex-col gap-6" onSubmit={(e) => e.preventDefault()}>
             {/* Order Details Section */}
             <div className="border border-border rounded-lg bg-card">
               <div className="px-4 py-3 border-b border-border bg-muted/50">
@@ -1610,6 +1619,15 @@ export default function OrdersPage() {
     [orders, selectedParty],
   );
 
+  // Keyboard navigation for the list view (must be called before any early returns)
+  const { containerRef: listKeyboardRef } = useKeyboardNavigation({
+    onNew: () => setView("new"),
+    onCancel: () => {
+      if (deleteTarget) setDeleteTarget(null);
+    },
+    autoFocus: view === "list",
+  });
+
   if (view === "new")
     return (
       <NewOrderPage
@@ -1630,7 +1648,7 @@ export default function OrdersPage() {
     );
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full" ref={listKeyboardRef}>
       <PageToolbar
         breadcrumbs={[{ label: "Orders" }]}
         title="Orders"
@@ -1718,7 +1736,7 @@ export default function OrdersPage() {
         />
         <Filter size={11} className="text-muted-foreground shrink-0" />
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-7 w-40 text-xs">
+          <SelectTrigger className="h-7 w-40 text-xs" data-kbd-field>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -1737,7 +1755,7 @@ export default function OrdersPage() {
             setMonthFilter("all");
           }}
         >
-          <SelectTrigger className="h-7 w-24 text-xs">
+          <SelectTrigger className="h-7 w-24 text-xs" data-kbd-field>
             <SelectValue placeholder="Year" />
           </SelectTrigger>
           <SelectContent>
@@ -1751,7 +1769,7 @@ export default function OrdersPage() {
         </Select>
         {yearFilter !== "all" && (
           <Select value={monthFilter} onValueChange={setMonthFilter}>
-            <SelectTrigger className="h-7 w-28 text-xs">
+            <SelectTrigger className="h-7 w-28 text-xs" data-kbd-field>
               <SelectValue placeholder="Month" />
             </SelectTrigger>
             <SelectContent>

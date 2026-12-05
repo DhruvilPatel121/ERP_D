@@ -22,6 +22,7 @@ import {
   Trash,
   Trash2,
 } from "lucide-react";
+import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 import {
   getPatterns,
   addPattern,
@@ -130,7 +131,7 @@ function StoneSelector({
         if (s) onChange(s.id, s.stoneName, s.size, s.shape);
       }}
     >
-      <SelectTrigger className="h-8 text-xs">
+      <SelectTrigger className="h-8 text-xs" data-kbd-field>
         <SelectValue placeholder="Select stone" />
       </SelectTrigger>
       <SelectContent>
@@ -267,8 +268,16 @@ function PatternFormPage({
     }
   };
 
+  // Keyboard navigation for the form
+  const { containerRef: formKeyboardRef } = useKeyboardNavigation({
+    onSubmit: () => form.handleSubmit(onSubmit)(),
+    onCancel: onCancel,
+    enableEnterNavigation: true,
+    enableArrowKeys: true,
+  });
+
   return (
-    <div className="page-panel">
+    <div className="page-panel" ref={formKeyboardRef}>
       {/* Lightbox */}
       {lightbox && (
         <div
@@ -328,7 +337,7 @@ function PatternFormPage({
       </div>
       <div className="page-panel-body">
         <Form {...form}>
-          <form className="max-w-2xl mx-auto flex flex-col gap-4">
+          <form onSubmit={(e) => e.preventDefault()} className="max-w-2xl mx-auto flex flex-col gap-4">
             {/* Basic info */}
             <div className="card-l1">
               <div className="px-4 py-2.5 border-b border-border bg-muted/30">
@@ -384,7 +393,7 @@ function PatternFormPage({
                             value={field.value ?? ""}
                             onValueChange={field.onChange}
                           >
-                            <SelectTrigger className="h-8 text-sm">
+                            <SelectTrigger className="h-8 text-sm" data-kbd-field>
                               <SelectValue placeholder="Select category" />
                             </SelectTrigger>
                             <SelectContent>
@@ -652,7 +661,7 @@ function PatternFormPage({
                                 })
                               }
                             >
-                              <SelectTrigger className="h-7 text-xs">
+                              <SelectTrigger className="h-7 text-xs" data-kbd-field>
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -1018,6 +1027,14 @@ export default function PatternsPage() {
     refresh();
   };
 
+  // Keyboard navigation for list view
+  const { containerRef: listKeyboardRef } = useKeyboardNavigation({
+    onNew: () => setView("add"),
+    onCancel: () => {
+      if (deleteTarget) setDeleteTarget(null);
+    },
+  });
+
   if (view === "add")
     return (
       <PatternFormPage onSave={handleSaved} onCancel={() => setView("list")} />
@@ -1049,7 +1066,7 @@ export default function PatternsPage() {
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full" ref={listKeyboardRef}>
       <PageToolbar
         breadcrumbs={[{ label: "Patterns" }]}
         title="Pattern Master"
@@ -1076,7 +1093,7 @@ export default function PatternsPage() {
           className="w-52 h-7 text-xs"
         />
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="h-7 w-40 text-xs">
+          <SelectTrigger className="h-7 w-40 text-xs" data-kbd-field>
             <SelectValue placeholder="Category" />
           </SelectTrigger>
           <SelectContent>
@@ -1089,7 +1106,7 @@ export default function PatternsPage() {
           </SelectContent>
         </Select>
         <Select value={yearFilter} onValueChange={setYearFilter}>
-          <SelectTrigger className="h-7 w-24 text-xs">
+          <SelectTrigger className="h-7 w-24 text-xs" data-kbd-field>
             <SelectValue placeholder="Year" />
           </SelectTrigger>
           <SelectContent>

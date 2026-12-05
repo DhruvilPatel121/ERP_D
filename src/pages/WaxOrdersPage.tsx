@@ -30,6 +30,7 @@ import {
   Gem,
   FileText,
 } from "lucide-react";
+import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 import {
   getOrders,
   addOrder,
@@ -585,10 +586,15 @@ export default function WaxOrdersPage() {
     [selectedOrder],
   );
 
+  // Keyboard navigation for list view
+  const { containerRef: listKeyboardRef } = useKeyboardNavigation({
+    onNew: () => setViewMode("new"),
+  });
+
   // ── Render ───────────────────────────────────────────────────────────────
   if (viewMode === "list") {
     return (
-      <div className="page-panel">
+      <div className="page-panel" ref={listKeyboardRef}>
         <PageToolbar
           title="Wax Orders"
           subtitle="Manage wax work orders"
@@ -633,7 +639,7 @@ export default function WaxOrdersPage() {
               className="h-7 text-xs"
             />
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-7 text-xs w-32">
+              <SelectTrigger className="h-7 text-xs w-32" data-kbd-field>
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -646,7 +652,7 @@ export default function WaxOrdersPage() {
               </SelectContent>
             </Select>
             <Select value={yearFilter} onValueChange={setYearFilter}>
-              <SelectTrigger className="h-7 text-xs w-28">
+              <SelectTrigger className="h-7 text-xs w-28" data-kbd-field>
                 <SelectValue placeholder="Year" />
               </SelectTrigger>
               <SelectContent>
@@ -659,7 +665,7 @@ export default function WaxOrdersPage() {
               </SelectContent>
             </Select>
             <Select value={monthFilter} onValueChange={setMonthFilter}>
-              <SelectTrigger className="h-7 text-xs w-28">
+              <SelectTrigger className="h-7 text-xs w-28" data-kbd-field>
                 <SelectValue placeholder="Month" />
               </SelectTrigger>
               <SelectContent>
@@ -796,7 +802,7 @@ export default function WaxOrdersPage() {
               className="h-7 text-xs"
             />
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-7 text-xs w-32">
+              <SelectTrigger className="h-7 text-xs w-32" data-kbd-field>
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -809,7 +815,7 @@ export default function WaxOrdersPage() {
               </SelectContent>
             </Select>
             <Select value={yearFilter} onValueChange={setYearFilter}>
-              <SelectTrigger className="h-7 text-xs w-28">
+              <SelectTrigger className="h-7 text-xs w-28" data-kbd-field>
                 <SelectValue placeholder="Year" />
               </SelectTrigger>
               <SelectContent>
@@ -822,7 +828,7 @@ export default function WaxOrdersPage() {
               </SelectContent>
             </Select>
             <Select value={monthFilter} onValueChange={setMonthFilter}>
-              <SelectTrigger className="h-7 text-xs w-28">
+              <SelectTrigger className="h-7 text-xs w-28" data-kbd-field>
                 <SelectValue placeholder="Month" />
               </SelectTrigger>
               <SelectContent>
@@ -917,7 +923,7 @@ export default function WaxOrdersPage() {
                   toast.success(`Status updated to ${newStatus}`);
                 }}
               >
-                <SelectTrigger className="h-7 text-xs w-32">
+                <SelectTrigger className="h-7 text-xs w-32" data-kbd-field>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1163,6 +1169,14 @@ function WaxOrderFormView({ onCancel }: { onCancel: () => void }) {
   );
   const microDiamonds = useMemo(() => getMicroDiamonds(), []);
   const adDiamonds = useMemo(() => getADDiamonds(), []);
+
+  // Keyboard navigation for the form
+  const { containerRef: formKeyboardRef } = useKeyboardNavigation({
+    onSubmit: () => form.handleSubmit(onSubmit)(),
+    onCancel: onCancel,
+    enableEnterNavigation: true,
+    enableArrowKeys: true,
+  });
 
   // Helper functions for stone matching
   const normalizeSize = (size: string) => {
@@ -1470,7 +1484,7 @@ function WaxOrderFormView({ onCancel }: { onCancel: () => void }) {
   };
 
   return (
-    <div className="page-panel">
+    <div className="page-panel" ref={formKeyboardRef}>
       <PageToolbar
         title="New Wax Order"
         subtitle="Create a new wax work order"

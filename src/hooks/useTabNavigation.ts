@@ -4,7 +4,7 @@ import { useTabs } from "@/contexts/TabContext";
 
 export function useTabNavigation() {
   const navigate = useNavigate();
-  const { addTab, setActiveTab, tabs } = useTabs();
+  const { addTab, setActiveTab, updateTab, tabs } = useTabs();
 
   const openInNewTab = useCallback(
     (title: string, path: string, content: React.ReactNode) => {
@@ -46,10 +46,9 @@ export function useTabNavigation() {
 
   const markTabDirty = useCallback(
     (tabId: string, isDirty: boolean = true) => {
-      const { updateTab } = useTabs();
       updateTab(tabId, { isDirty });
     },
-    []
+    [updateTab]
   );
 
   return {

@@ -13,6 +13,7 @@ import {
   AlertCircle,
   AlertTriangle,
 } from "lucide-react";
+import { useKeyboardNavigation, useTableKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 import { getMicroDiamonds, getADDiamonds } from "@/lib/db";
 import {
   AreaChart,
@@ -121,8 +122,44 @@ export default function DashboardPage() {
     return lowItems.sort((a, b) => a.available - b.available);
   })();
 
+  // Define KPI cards data for keyboard navigation
+  const kpiCards = [
+    { path: "/customers", index: 0 },
+    { path: "/patterns", index: 1 },
+    { path: "/orders", index: 2 },
+    { path: "/production", index: 3 },
+    { path: "/stones", index: 4 },
+    { path: "/wax-orders", index: 5 },
+    { path: "/stone-orders", index: 6 },
+    { path: "/orders", index: 7 }, // Completed goes to orders
+    { path: "/karigars", index: 8 }, // Karigars
+  ];
+
+  // Keyboard navigation for KPI cards
+  const { containerRef: kpiKeyboardRef } = useKeyboardNavigation({
+    itemSelector: '.kpi-card',
+    onItemSelect: (index) => {
+      const card = kpiCards[index];
+      if (card) {
+        navigate(card.path);
+      }
+    },
+  });
+
+  // Keyboard navigation for recent orders table (table rows)
+  const { selectedIndex: selectedOrderIndex, setSelectedIndex: setSelectedOrderIndex } = useTableKeyboardNavigation(
+    recentOrders,
+    {
+      onSelect: (order) => {
+        if (order?.id) {
+          navigate(`/orders/${order.id}`);
+        }
+      },
+    }
+  );
+
   return (
-    <div className="flex flex-col min-h-0">
+    <div className="flex flex-col min-h-0" ref={kpiKeyboardRef}>
       <PageHeader
         title="Dashboard"
         subtitle="Overview of your manufacturing operations"
@@ -167,6 +204,7 @@ export default function DashboardPage() {
             iconColor="text-blue-600"
             onClick={() => navigate("/customers")}
             clickable
+            className="kpi-card"
           />
           <KPICard
             title="Patterns / Items"
@@ -177,6 +215,7 @@ export default function DashboardPage() {
             iconColor="text-purple-600"
             onClick={() => navigate("/patterns")}
             clickable
+            className="kpi-card"
           />
           <KPICard
             title="Active Orders"
@@ -187,6 +226,7 @@ export default function DashboardPage() {
             iconColor="text-amber-600"
             onClick={() => navigate("/orders")}
             clickable
+            className="kpi-card"
           />
           <KPICard
             title="In Production"
@@ -197,6 +237,7 @@ export default function DashboardPage() {
             iconColor="text-green-600"
             onClick={() => navigate("/production")}
             clickable
+            className="kpi-card"
           />
         </div>
 
@@ -210,6 +251,7 @@ export default function DashboardPage() {
             iconColor="text-pink-600"
             onClick={() => navigate("/stones")}
             clickable
+            className="kpi-card"
           />
           <KPICard
             title="Wax Pending"
@@ -218,8 +260,9 @@ export default function DashboardPage() {
             icon={Hammer}
             iconBg="bg-orange-50"
             iconColor="text-orange-600"
-            onClick={() => navigate("/production")}
+            onClick={() => navigate("/wax-orders")}
             clickable
+            className="kpi-card"
           />
           <KPICard
             title="Stone Setting"
@@ -228,8 +271,9 @@ export default function DashboardPage() {
             icon={TrendingUp}
             iconBg="bg-teal-50"
             iconColor="text-teal-600"
-            onClick={() => navigate("/production")}
+            onClick={() => navigate("/stone-orders")}
             clickable
+            className="kpi-card"
           />
           <KPICard
             title="Completed"
@@ -240,6 +284,18 @@ export default function DashboardPage() {
             iconColor="text-emerald-600"
             onClick={() => navigate("/orders")}
             clickable
+            className="kpi-card"
+          />
+          <KPICard
+            title="Karigars"
+            value={stats.totalKarigars}
+            subtitle="Wax + stone workers"
+            icon={Factory}
+            iconBg="bg-indigo-50"
+            iconColor="text-indigo-600"
+            onClick={() => navigate("/karigars")}
+            clickable
+            className="kpi-card"
           />
         </div>
 
@@ -317,32 +373,40 @@ export default function DashboardPage() {
 
           <SectionCard title="Orders by Stage">
             <div className="p-4 h-52">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={statusData}
-                  margin={{ top: 4, right: 8, bottom: 0, left: -20 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="hsl(215,25%,90%)"
-                  />
-                  <XAxis dataKey="status" tick={{ fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
-                  <Tooltip
-                    contentStyle={{
-                      fontSize: 12,
-                      borderRadius: 6,
-                      border: "1px solid hsl(215,25%,84%)",
-                    }}
-                  />
-                  <Bar
-                    dataKey="count"
-                    name="Orders"
-                    fill="hsl(213,52%,24%)"
-                    radius={[3, 3, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+              {statusData.length === 0 ? (
+                <div className="h-full flex items-center justify-center text-xs text-muted-foreground">
+                  No orders yet
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={statusData}
+                    margin={{ top: 4, right: 8, bottom: 0, left: -20 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="hsl(215,25%,90%)"
+                    />
+                    <XAxis dataKey="status" tick={{ fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+                    <Tooltip
+                      cursor={{ fill: "hsl(215, 25%, 94%)" }}
+                      contentStyle={{
+                        fontSize: 12,
+                        borderRadius: 6,
+                        border: "1px solid hsl(215,25%,84%)",
+                      }}
+                    />
+                    <Bar
+                      dataKey="count"
+                      name="Orders"
+                      fill="hsl(213,52%,24%)"
+                      radius={[3, 3, 0, 0]}
+                      maxBarSize={48}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </SectionCard>
         </div>
@@ -390,11 +454,18 @@ export default function DashboardPage() {
                         </td>
                       </tr>
                     ) : (
-                      recentOrders.map((o) => (
+                      recentOrders.map((o, idx) => (
                         <tr
                           key={o.id}
                           onClick={() => navigate(`/orders/${o.id}`)}
-                          className="border-b border-border last:border-0 hover:bg-muted/30 cursor-pointer transition-colors"
+                          className={`border-b border-border last:border-0 hover:bg-muted/30 cursor-pointer transition-colors dashboard-order-row ${selectedOrderIndex === idx ? 'bg-primary/10' : ''}`}
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              navigate(`/orders/${o.id}`);
+                            }
+                          }}
                         >
                           <td className="px-4 py-2.5 whitespace-nowrap font-medium text-primary">
                             {o.orderNumber}

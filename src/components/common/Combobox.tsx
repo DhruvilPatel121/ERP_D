@@ -71,18 +71,41 @@ export function Combobox({
     setHighlightedIndex(-1);
   };
 
+  const updateDropdownPosition = React.useCallback(() => {
+    if (!inputRef.current) return;
+    const rect = inputRef.current.getBoundingClientRect();
+    // Close if input scrolled completely out of view
+    if (rect.bottom < 0 || rect.top > window.innerHeight) {
+      setIsOpen(false);
+      return;
+    }
+    setDropdownPosition({
+      top: rect.bottom + 4,
+      left: rect.left,
+      width: Math.max(rect.width, 300),
+    });
+  }, []);
+
   const handleFocus = () => {
     if (disabled) return;
     setIsOpen(true);
-    // Calculate dropdown position
-    if (inputRef.current) {
-      const rect = inputRef.current.getBoundingClientRect();
-      setDropdownPosition({
-        top: rect.bottom + 4,
-        left: rect.left,
-        width: Math.max(rect.width, 300), // Ensure minimum width for visibility
-      });
+    updateDropdownPosition();
+  };
+
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    const nextFocus = e.relatedTarget as Node | null;
+    if (nextFocus && portalRef.current?.contains(nextFocus)) {
+      return;
     }
+    // Delay slightly so mousedown/click on portal option completes first
+    setTimeout(() => {
+      if (
+        document.activeElement !== inputRef.current &&
+        !portalRef.current?.contains(document.activeElement)
+      ) {
+        setIsOpen(false);
+      }
+    }, 120);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -91,18 +114,21 @@ export function Combobox({
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
+        e.stopPropagation();
         if (!isOpen) {
           setIsOpen(true);
+          updateDropdownPosition();
           setHighlightedIndex(0);
         } else {
-          setHighlightedIndex((prev) => 
+          setHighlightedIndex((prev) =>
             prev < filteredOptions.length - 1 ? prev + 1 : prev
           );
         }
         break;
       case "ArrowUp":
-        e.preventDefault();
         if (isOpen) {
+          e.preventDefault();
+          e.stopPropagation();
           setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0));
         }
         break;
@@ -110,18 +136,20 @@ export function Combobox({
         e.preventDefault();
         if (isOpen && highlightedIndex >= 0 && filteredOptions[highlightedIndex]) {
           handleSelect(filteredOptions[highlightedIndex].value);
-        } else if (filteredOptions.length === 1) {
-          // If only one match, select it on Enter
+        } else if (isOpen && filteredOptions.length === 1) {
           handleSelect(filteredOptions[0].value);
         } else {
-          // If dropdown is open but no highlighted item, close it and allow focus to move
           setIsOpen(false);
         }
+        // Allow Enter to bubble to useKeyboardNavigation to move to next field
         break;
       case "Escape":
-        e.preventDefault();
-        setIsOpen(false);
-        setHighlightedIndex(-1);
+        if (isOpen) {
+          e.preventDefault();
+          e.stopPropagation();
+          setIsOpen(false);
+          setHighlightedIndex(-1);
+        }
         break;
       case "Tab":
         if (isOpen && highlightedIndex >= 0 && filteredOptions[highlightedIndex]) {
@@ -132,6 +160,19 @@ export function Combobox({
         break;
     }
   };
+
+  // Keep dropdown anchored to input on scroll/resize while open
+  React.useEffect(() => {
+    if (!isOpen) return;
+    updateDropdownPosition();
+    const handleReposition = () => updateDropdownPosition();
+    window.addEventListener("scroll", handleReposition, true);
+    window.addEventListener("resize", handleReposition);
+    return () => {
+      window.removeEventListener("scroll", handleReposition, true);
+      window.removeEventListener("resize", handleReposition);
+    };
+  }, [isOpen, updateDropdownPosition]);
 
   // Scroll highlighted item into view
   React.useEffect(() => {
@@ -169,6 +210,7 @@ export function Combobox({
           value={search || (selectedOption?.label || "")}
           onChange={handleInputChange}
           onFocus={handleFocus}
+          onBlur={handleBlur}
           onKeyDown={handleKeyDown}
           placeholder={
             isOpen && searchPlaceholder ? searchPlaceholder : placeholder
@@ -179,6 +221,8 @@ export function Combobox({
         {value && !disabled && (
           <button
             type="button"
+            tabIndex={-1}
+            data-kbd-skip
             onClick={handleClear}
             className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
           >

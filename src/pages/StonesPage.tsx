@@ -17,6 +17,7 @@ import {
   ArrowLeft,
   FileText,
 } from "lucide-react";
+import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 import {
   getMicroDiamonds,
   saveMicroDiamonds,
@@ -166,7 +167,7 @@ function CategorySelector({
   return (
     <div className="flex flex-col gap-1">
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="h-8 text-sm">
+        <SelectTrigger className="h-8 text-sm" data-kbd-field>
           <SelectValue placeholder="Select category" />
         </SelectTrigger>
         <SelectContent>
@@ -223,6 +224,14 @@ function MicroDiamondFormPage({
           isActive: stone.isActive !== false,
         }
       : { isActive: true, quantity: 0, weight: 0, pricePer1000: 0 },
+  });
+
+  // Keyboard navigation for the form
+  const { containerRef: formRef } = useKeyboardNavigation({
+    onSubmit: () => form.handleSubmit(onSubmit)(),
+    onCancel: onCancel,
+    enableEnterNavigation: true,
+    enableArrowKeys: true,
   });
 
   const onSubmit: SubmitHandler<MicroFormValues> = async (v) => {
@@ -305,7 +314,7 @@ function MicroDiamondFormPage({
       </div>
       <div className="page-panel-body">
         <Form {...form}>
-          <form className="max-w-xl mx-auto">
+          <form ref={formRef} onSubmit={(e) => e.preventDefault()} className="max-w-xl mx-auto">
             <div className="card-l1">
               <div className="px-4 py-2.5 border-b border-border bg-muted/30">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -665,6 +674,14 @@ function ADDiamondFormPage({
         },
   });
 
+  // Keyboard navigation for the form
+  const { containerRef: formRef } = useKeyboardNavigation({
+    onSubmit: () => form.handleSubmit(onSubmit)(),
+    onCancel: onCancel,
+    enableEnterNavigation: true,
+    enableArrowKeys: true,
+  });
+
   const onSubmit: SubmitHandler<ADFormValues> = async (v) => {
     try {
       // Ensure all numeric values are properly converted
@@ -764,7 +781,7 @@ function ADDiamondFormPage({
       </div>
       <div className="page-panel-body">
         <Form {...form}>
-          <form className="max-w-xl mx-auto">
+          <form ref={formRef} onSubmit={(e) => e.preventDefault()} className="max-w-xl mx-auto">
             <div className="card-l1">
               <div className="px-4 py-2.5 border-b border-border bg-muted/30">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -787,7 +804,7 @@ function ADDiamondFormPage({
                             value={field.value}
                             onValueChange={field.onChange}
                           >
-                            <SelectTrigger className="h-8 text-sm">
+                            <SelectTrigger className="h-8 text-sm" data-kbd-field>
                               <SelectValue placeholder="Select shape" />
                             </SelectTrigger>
                             <SelectContent>
@@ -1234,7 +1251,7 @@ function MicroListPage({
                   const stone = sizes.find(s => s.id === value);
                   setSelectedStone(stone);
                 }}>
-                  <SelectTrigger className="h-8 text-sm">
+                  <SelectTrigger className="h-8 text-sm" data-kbd-field>
                     <SelectValue placeholder="Select stone size" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1478,7 +1495,7 @@ function ADShapesPage({
                   setRestockSize(null);
                   setRestockColor("");
                 }}>
-                  <SelectTrigger className="h-8 text-sm">
+                  <SelectTrigger className="h-8 text-sm" data-kbd-field>
                     <SelectValue placeholder="Select shape" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1503,7 +1520,7 @@ function ADShapesPage({
                     setRestockSize(size);
                     setRestockColor("");
                   }}>
-                    <SelectTrigger className="h-8 text-sm">
+                    <SelectTrigger className="h-8 text-sm" data-kbd-field>
                       <SelectValue placeholder="Select size" />
                     </SelectTrigger>
                   <SelectContent>
@@ -1525,7 +1542,7 @@ function ADShapesPage({
                 <div>
                   <label className="text-xs text-muted-foreground mb-2 block">3. Select Color</label>
                   <Select value={restockColor || ""} onValueChange={setRestockColor}>
-                    <SelectTrigger className="h-8 text-sm">
+                    <SelectTrigger className="h-8 text-sm" data-kbd-field>
                       <SelectValue placeholder="Select color" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1903,7 +1920,7 @@ function ADSizesPage({
                   const stone = sizes.find(s => s.id === value);
                   setSelectedStone(stone);
                 }}>
-                  <SelectTrigger className="h-8 text-sm">
+                  <SelectTrigger className="h-8 text-sm" data-kbd-field>
                     <SelectValue placeholder="Select stone size" />
                   </SelectTrigger>
                   <SelectContent>

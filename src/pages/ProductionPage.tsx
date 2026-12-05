@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { KarigarAssignment, Order, OrderStatus } from "@/types/erp";
+import { useTableKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 
 const WAX_STAGES: OrderStatus[] = [
   "assigned",
@@ -653,6 +654,7 @@ function ProductionOrderRow({
 }
 
 export default function ProductionPage() {
+  const navigate = useNavigate();
   const [orders, setOrders] = useState(() =>
     getOrders().filter((o) => ALL_PRODUCTION_STAGES.includes(o.status)),
   );
@@ -669,6 +671,24 @@ export default function ProductionPage() {
     () => orders.filter((o) => STONE_STAGES.includes(o.status)),
     [orders],
   );
+
+  // Keyboard navigation for wax orders table
+  const { selectedIndex: selectedWaxIndex } = useTableKeyboardNavigation(waxOrders, {
+    onSelect: (order) => {
+      if (order?.id) {
+        navigate(`/orders/${order.id}`);
+      }
+    },
+  });
+
+  // Keyboard navigation for stone orders table
+  const { selectedIndex: selectedStoneIndex } = useTableKeyboardNavigation(stoneOrders, {
+    onSelect: (order) => {
+      if (order?.id) {
+        navigate(`/orders/${order.id}`);
+      }
+    },
+  });
   const completedOrders = useMemo(
     () => orders.filter((o) => o.status === "production_completed"),
     [orders],

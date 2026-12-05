@@ -1,19 +1,20 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTabs } from "@/contexts/TabContext";
 
 export function TabContent() {
   const { tabs, activeTabId } = useTabs();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const activeTab = tabs.find((t) => t.id === activeTabId);
 
   // Navigate to the active tab's path
   React.useEffect(() => {
-    if (activeTab && activeTab.path !== window.location.pathname) {
+    if (activeTab && activeTab.path !== location.pathname) {
       navigate(activeTab.path);
     }
-  }, [activeTab, navigate]);
+  }, [activeTab, location.pathname, navigate]);
 
   if (!activeTab) {
     return (

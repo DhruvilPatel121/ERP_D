@@ -1,0 +1,18 @@
+directories:
+  output: build-output
+  buildResources: build
+appId: com.aaradhana.silver.erp
+productName: Aaradhana Silver ERP
+files:
+  - filter:
+      - dist/**/*
+      - electron/dist/**/*
+      - package.json
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: public/favicon.png
+asar: false
+electronVersion: 44.1.1

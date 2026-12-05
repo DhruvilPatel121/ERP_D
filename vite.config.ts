@@ -14,6 +14,7 @@ export default defineConfig({
       },
     }),
   ],
+  base: './', // Use relative paths for Electron
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -27,5 +28,9 @@ export default defineConfig({
       "react/jsx-runtime",
       "react/jsx-dev-runtime",
     ],
+  },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
   },
 });

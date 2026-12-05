@@ -11,7 +11,7 @@ function createWindow() {
     title: 'Aaradhana Silver ERP',
     autoHideMenuBar: true,
     webPreferences: {
-      preload: path.join(__dirname, '../preload.cjs'),
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
@@ -24,11 +24,27 @@ function createWindow() {
     console.log('Loading dev server at http://localhost:5173');
     mainWindow.loadURL('http://localhost:5173').catch((err) => {
       console.error('Failed to load URL:', err);
-      mainWindow?.loadFile(path.join(__dirname, '../dist/index.html'));
+      // Fallback to local build if dev server is not available
+      const distPath = path.join(__dirname, '../../dist/index.html');
+      console.log('Loading fallback from:', distPath);
+      mainWindow?.loadFile(distPath);
     });
     mainWindow.webContents.openDevTools();
   } else {
-    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+    // In production, use relative path from __dirname
+    // __dirname will be resources/app/electron/dist
+    // dist folder is at resources/app/dist
+    const distPath = path.join(__dirname, '../../dist/index.html');
+    
+    console.log('Loading production build from:', distPath);
+    console.log('__dirname:', __dirname);
+    console.log('Path exists:', fs.existsSync(distPath));
+    
+    if (fs.existsSync(distPath)) {
+      mainWindow.loadFile(distPath);
+    } else {
+      console.error('Cannot find index.html at:', distPath);
+    }
   }
 
   // Log any page load errors

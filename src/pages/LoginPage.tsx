@@ -17,6 +17,7 @@ import {
   FormControl,
   FormMessage,
 } from "@/components/ui/form";
+import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 
 const schema = z.object({
   userId: z.string().min(1, "User ID is required"),
@@ -40,6 +41,14 @@ export default function LoginPage() {
       form.setError("password", { message: "Invalid user ID or password" });
     }
   };
+
+  // Keyboard navigation for login form
+  const { containerRef: formRef } = useKeyboardNavigation({
+    onSubmit: () => form.handleSubmit(onSubmit)(),
+    enableEnterNavigation: true,
+    enableArrowKeys: true,
+    autoFocus: true,
+  });
 
   return (
     <div className="min-h-screen flex">
@@ -108,7 +117,8 @@ export default function LoginPage() {
 
           <Form {...form}>
             <form
-              onSubmit={form.handleSubmit(onSubmit)}
+              ref={formRef}
+              onSubmit={(e) => e.preventDefault()}
               className="flex flex-col gap-4"
             >
               <FormField
@@ -128,6 +138,7 @@ export default function LoginPage() {
                           className="pl-9"
                           placeholder="admin"
                           autoComplete="username"
+                          autoFocus
                         />
                       </div>
                     </FormControl>
@@ -156,6 +167,8 @@ export default function LoginPage() {
                         />
                         <button
                           type="button"
+                          tabIndex={-1}
+                          data-kbd-skip
                           onClick={() => setShowPassword((p) => !p)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                         >

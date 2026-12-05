@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import type { KarigarAssignment, Order } from "@/types/erp";
+import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 
 type ExportType =
   | "orders"
@@ -279,7 +280,7 @@ export default function ExportPage() {
             value={exportType}
             onValueChange={(v) => setExportType(v as ExportType)}
           >
-            <SelectTrigger className="h-7 w-48 text-xs">
+            <SelectTrigger className="h-7 w-48 text-xs" data-kbd-field>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

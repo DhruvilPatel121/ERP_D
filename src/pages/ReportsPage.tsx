@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Order } from "@/types/erp";
+import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 
 const CHART_COLORS = [
   "hsl(213,52%,24%)",
@@ -89,23 +90,33 @@ function CustomerReport({ orders }: { orders: Order[] }) {
     <div className="flex flex-col gap-3">
       <ReportCard title="Orders by Customer">
         <div className="p-3 h-52">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={data.slice(0, 10)}
-              margin={{ top: 4, right: 8, bottom: 0, left: -20 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(215,25%,90%)" />
-              <XAxis dataKey="customer" tick={{ fontSize: 10 }} />
-              <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
-              <Tooltip contentStyle={{ fontSize: 11, borderRadius: 4 }} />
-              <Bar
-                dataKey="orders"
-                name="Orders"
-                fill="hsl(213,52%,24%)"
-                radius={[3, 3, 0, 0]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
+          {data.length === 0 ? (
+            <div className="h-full flex items-center justify-center text-xs text-muted-foreground">
+              No order data available
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={data.slice(0, 10)}
+                margin={{ top: 4, right: 8, bottom: 0, left: -20 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(215,25%,90%)" />
+                <XAxis dataKey="customer" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
+                <Tooltip
+                  cursor={{ fill: "hsl(215, 25%, 94%)" }}
+                  contentStyle={{ fontSize: 11, borderRadius: 4 }}
+                />
+                <Bar
+                  dataKey="orders"
+                  name="Orders"
+                  fill="hsl(213,52%,24%)"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={48}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </ReportCard>
       <ReportCard>
@@ -169,23 +180,33 @@ function PatternReport({ orders }: { orders: Order[] }) {
     <div className="flex flex-col gap-3">
       <ReportCard title="Top Patterns by Volume (pieces)">
         <div className="p-3 h-52">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={data.slice(0, 10)}
-              margin={{ top: 4, right: 8, bottom: 0, left: -20 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(215,25%,90%)" />
-              <XAxis dataKey="pattern" tick={{ fontSize: 9 }} />
-              <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
-              <Tooltip contentStyle={{ fontSize: 11, borderRadius: 4 }} />
-              <Bar
-                dataKey="pieces"
-                name="Pieces"
-                fill="hsl(35,42%,54%)"
-                radius={[3, 3, 0, 0]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
+          {data.length === 0 ? (
+            <div className="h-full flex items-center justify-center text-xs text-muted-foreground">
+              No pattern data available
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={data.slice(0, 10)}
+                margin={{ top: 4, right: 8, bottom: 0, left: -20 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(215,25%,90%)" />
+                <XAxis dataKey="pattern" tick={{ fontSize: 9 }} />
+                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
+                <Tooltip
+                  cursor={{ fill: "hsl(215, 25%, 94%)" }}
+                  contentStyle={{ fontSize: 11, borderRadius: 4 }}
+                />
+                <Bar
+                  dataKey="pieces"
+                  name="Pieces"
+                  fill="hsl(35,42%,54%)"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={48}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </ReportCard>
       <ReportCard>
@@ -334,30 +355,41 @@ function KarigarReport({ orders }: { orders: Order[] }) {
     <div className="flex flex-col gap-3">
       <ReportCard title="Karigar Workload">
         <div className="p-3 h-52">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={data}
-              margin={{ top: 4, right: 8, bottom: 0, left: -20 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(215,25%,90%)" />
-              <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-              <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
-              <Tooltip contentStyle={{ fontSize: 11, borderRadius: 4 }} />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Bar
-                dataKey="waxJobs"
-                name="Wax"
-                fill="hsl(213,52%,24%)"
-                radius={[3, 3, 0, 0]}
-              />
-              <Bar
-                dataKey="stoneJobs"
-                name="Stone"
-                fill="hsl(35,42%,54%)"
-                radius={[3, 3, 0, 0]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
+          {data.length === 0 ? (
+            <div className="h-full flex items-center justify-center text-xs text-muted-foreground">
+              No karigar assignment data
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={data}
+                margin={{ top: 4, right: 8, bottom: 0, left: -20 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(215,25%,90%)" />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
+                <Tooltip
+                  cursor={{ fill: "hsl(215, 25%, 94%)" }}
+                  contentStyle={{ fontSize: 11, borderRadius: 4 }}
+                />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Bar
+                  dataKey="waxJobs"
+                  name="Wax"
+                  fill="hsl(213,52%,24%)"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={48}
+                />
+                <Bar
+                  dataKey="stoneJobs"
+                  name="Stone"
+                  fill="hsl(35,42%,54%)"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={48}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </ReportCard>
       <ReportCard>
@@ -421,7 +453,7 @@ export default function ReportsPage() {
         subtitle="Business analytics and production insights"
         actions={
           <Select value={dateRange} onValueChange={setDateRange}>
-            <SelectTrigger className="h-7 w-36 text-xs">
+            <SelectTrigger className="h-7 w-36 text-xs" data-kbd-field>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

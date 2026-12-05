@@ -13,6 +13,7 @@ interface KPICardProps {
   iconBg?: string;
   onClick?: () => void;
   clickable?: boolean;
+  className?: string;
 }
 
 export function KPICard({
@@ -24,14 +25,23 @@ export function KPICard({
   iconBg = "bg-primary/10",
   onClick,
   clickable = false,
+  className,
 }: KPICardProps) {
   return (
-    <div 
+    <div
       className={cn(
         "bg-card border border-border rounded-lg p-4 flex items-start gap-3",
-        clickable && "cursor-pointer hover:border-primary/50 hover:bg-muted/30 transition-colors"
+        clickable && "cursor-pointer hover:border-primary/50 hover:bg-muted/30 transition-colors",
+        className
       )}
       onClick={clickable ? onClick : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && clickable && onClick) {
+          e.preventDefault();
+          onClick();
+        }
+      }}
     >
       <div
         className={cn(
