@@ -226,6 +226,26 @@ function MicroDiamondFormPage({
       : { isActive: true, quantity: 0, weight: 0, pricePer1000: 0 },
   });
 
+  // Reset form when stone prop changes (to load fresh data after edit)
+  useEffect(() => {
+    if (stone) {
+      form.reset({
+        size: stone.size,
+        quantity: stone.quantity || 0,
+        weight: stone.weight || 0,
+        pricePer1000: stone.price_per_1000 || 0,
+        isActive: stone.isActive !== false,
+      });
+    } else {
+      form.reset({
+        isActive: true,
+        quantity: 0,
+        weight: 0,
+        pricePer1000: 0,
+      });
+    }
+  }, [stone, form]);
+
   // Keyboard navigation for the form
   const { containerRef: formRef } = useKeyboardNavigation({
     onSubmit: () => form.handleSubmit(onSubmit)(),
@@ -673,6 +693,30 @@ function ADDiamondFormPage({
           pricePerPiece: 0 
         },
   });
+
+  // Reset form when stone prop changes (to load fresh data after edit)
+  useEffect(() => {
+    if (stone) {
+      form.reset({
+        shapeId: stone.shape_id?.toString() || selectedShape?.id?.toString() || "",
+        size: stone.size,
+        color: stone.color || "",
+        quantity: stone.quantity || 0,
+        weight: stone.weight || 0,
+        pricePerPiece: stone.price_per_piece || 0,
+        isActive: stone.isActive !== false,
+      });
+    } else {
+      form.reset({
+        shapeId: selectedShape?.id?.toString() || "",
+        color: selectedColor || "",
+        isActive: true,
+        quantity: 0,
+        weight: 0,
+        pricePerPiece: 0,
+      });
+    }
+  }, [stone, form, selectedShape, selectedColor]);
 
   // Keyboard navigation for the form
   const { containerRef: formRef } = useKeyboardNavigation({
@@ -2166,7 +2210,7 @@ export default function StonesPage() {
   if (view === "micro-edit")
     return (
       <MicroDiamondFormPage
-        stone={selectedMicro}
+        stone={getMicroDiamonds().find((s) => s.id === selectedMicro?.id) ?? selectedMicro}
         onSave={handleSavedMicro}
         onCancel={() => setView("micro-detail")}
       />
@@ -2192,7 +2236,7 @@ export default function StonesPage() {
   if (view === "ad-edit")
     return (
       <ADDiamondFormPage
-        stone={selectedAD}
+        stone={getADDiamonds().find((s) => s.id === selectedAD?.id) ?? selectedAD}
         selectedShape={selectedShape}
         selectedColor={selectedColor}
         onSave={handleSavedAD}

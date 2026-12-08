@@ -44,7 +44,6 @@ export default function LoginPage() {
 
   // Keyboard navigation for login form
   const { containerRef: formRef } = useKeyboardNavigation({
-    onSubmit: () => form.handleSubmit(onSubmit)(),
     enableEnterNavigation: true,
     enableArrowKeys: true,
     autoFocus: true,
@@ -118,7 +117,7 @@ export default function LoginPage() {
           <Form {...form}>
             <form
               ref={formRef}
-              onSubmit={(e) => e.preventDefault()}
+              onSubmit={form.handleSubmit(onSubmit)}
               className="flex flex-col gap-4"
             >
               <FormField

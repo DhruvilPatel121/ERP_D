@@ -39,6 +39,7 @@ export function Combobox({
   const dropdownRef = React.useRef<HTMLDivElement>(null);
   const portalRef = React.useRef<HTMLDivElement>(null);
   const itemRefs = React.useRef<(HTMLDivElement | null)[]>([]);
+  const isMouseDownRef = React.useRef(false);
 
   const selectedOption = options.find((opt) => opt.value === value);
 
@@ -68,6 +69,7 @@ export function Combobox({
     if (disabled) return;
     setSearch(e.target.value);
     setIsOpen(true);
+    updateDropdownPosition();
     setHighlightedIndex(-1);
   };
 
@@ -88,13 +90,26 @@ export function Combobox({
 
   const handleFocus = () => {
     if (disabled) return;
-    setIsOpen(true);
+    // Don't auto-open on focus - only open when user explicitly interacts
     updateDropdownPosition();
+  };
+
+  const toggleDropdown = () => {
+    if (disabled) return;
+    setIsOpen((prev) => !prev);
+    updateDropdownPosition();
+    if (!isOpen) {
+      inputRef.current?.focus();
+    }
   };
 
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
     const nextFocus = e.relatedTarget as Node | null;
     if (nextFocus && portalRef.current?.contains(nextFocus)) {
+      return;
+    }
+    // Don't close if user is clicking on the dropdown (tracked by isMouseDownRef)
+    if (isMouseDownRef.current) {
       return;
     }
     // Delay slightly so mousedown/click on portal option completes first
@@ -105,7 +120,7 @@ export function Combobox({
       ) {
         setIsOpen(false);
       }
-    }, 120);
+    }, 150);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -196,9 +211,22 @@ export function Combobox({
       }
     };
 
+    const handleMouseDownOutside = (event: MouseEvent) => {
+      if (
+        portalRef.current &&
+        !portalRef.current.contains(event.target as Node) &&
+        inputRef.current &&
+        !inputRef.current.contains(event.target as Node)
+      ) {
+        isMouseDownRef.current = false;
+      }
+    };
+
     document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", handleMouseDownOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("mousedown", handleMouseDownOutside);
     };
   }, []);
 
@@ -216,19 +244,45 @@ export function Combobox({
             isOpen && searchPlaceholder ? searchPlaceholder : placeholder
           }
           disabled={disabled}
-          className={cn("pr-8", className)}
+          className={cn("pr-16", className)}
         />
-        {value && !disabled && (
-          <button
-            type="button"
-            tabIndex={-1}
-            data-kbd-skip
-            onClick={handleClear}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-          >
-            <X size={14} />
-          </button>
-        )}
+        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+          {!disabled && (
+            <button
+              type="button"
+              tabIndex={-1}
+              data-kbd-skip
+              onClick={toggleDropdown}
+              className="text-muted-foreground hover:text-foreground"
+              aria-label="Toggle dropdown"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={cn("transition-transform", isOpen && "rotate-180")}
+              >
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+          )}
+          {value && !disabled && (
+            <button
+              type="button"
+              tabIndex={-1}
+              data-kbd-skip
+              onClick={handleClear}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
       </div>
 
       {isOpen &&
@@ -252,10 +306,17 @@ export function Combobox({
                 <div
                   key={option.value}
                   ref={(el) => (itemRefs.current[index] = el)}
-                  onClick={() => handleSelect(option.value)}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    isMouseDownRef.current = true;
+                    handleSelect(option.value);
+                    setTimeout(() => {
+                      isMouseDownRef.current = false;
+                    }, 200);
+                  }}
                   onMouseEnter={() => setHighlightedIndex(index)}
                   className={cn(
-                    "px-3 py-2 text-sm cursor-pointer flex items-center gap-2",
+                    "px-3 py-2 text-sm cursor-pointer flex items-center gap-2 select-none",
                     value === option.value && "bg-muted/80",
                     highlightedIndex === index && "bg-accent"
                   )}

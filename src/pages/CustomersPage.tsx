@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { useForm, type SubmitHandler, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -130,6 +130,39 @@ function CustomerFormPage({
           notes: "",
         },
   });
+
+  // Reset form when customer prop changes (to load fresh data after edit)
+  useEffect(() => {
+    if (customer) {
+      form.reset({
+        partyName: customer.partyName,
+        contactPerson: customer.contactPerson,
+        mobile: customer.mobile,
+        alternateNumber: customer.alternateNumber,
+        whatsapp: customer.whatsapp,
+        address: customer.address,
+        city: customer.city,
+        state: customer.state,
+        email: customer.email,
+        gst: customer.gst,
+        notes: customer.notes,
+        isActive: customer.isActive,
+      });
+    } else {
+      form.reset({
+        isActive: true,
+        contactPerson: "",
+        alternateNumber: "",
+        whatsapp: "",
+        address: "",
+        city: "",
+        state: "",
+        email: "",
+        gst: "",
+        notes: "",
+      });
+    }
+  }, [customer, form]);
 
   // Keyboard navigation for the form
   const { containerRef: formKeyboardRef } = useKeyboardNavigation({
@@ -1047,14 +1080,16 @@ export default function CustomersPage() {
         onCancel={() => setView("list")}
       />
     );
-  if (view === "edit" && selected)
+  if (view === "edit" && selected) {
+    const freshCustomer = customers.find((c) => c.id === selected.id) ?? selected;
     return (
       <CustomerFormPage
-        customer={selected}
+        customer={freshCustomer}
         onSave={handleSaved}
         onCancel={() => setView("detail")}
       />
     );
+  }
   if (view === "order-detail" && selectedOrder) {
     return (
       <OrderDetailPanel

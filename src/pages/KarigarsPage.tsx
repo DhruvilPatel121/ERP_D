@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef } from "react";
+import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm, type SubmitHandler, type Resolver } from "react-hook-form";
@@ -309,6 +309,29 @@ function KarigarFormPage({
           type: defaultType ?? "wax",
         },
   });
+
+  // Reset form when karigar prop changes (to load fresh data after edit)
+  useEffect(() => {
+    if (karigar) {
+      form.reset({
+        name: karigar.name,
+        mobile: karigar.mobile,
+        whatsapp: karigar.whatsapp ?? "",
+        type: karigar.type,
+        address: karigar.address ?? "",
+        notes: karigar.notes ?? "",
+        isActive: karigar.isActive,
+      });
+    } else {
+      form.reset({
+        isActive: true,
+        whatsapp: "",
+        address: "",
+        notes: "",
+        type: defaultType ?? "wax",
+      });
+    }
+  }, [karigar, form, defaultType]);
 
   // Keyboard navigation for the form
   const { containerRef: formKeyboardRef } = useKeyboardNavigation({
@@ -1723,7 +1746,7 @@ export default function KarigarsPage() {
   if (view === "edit" && selectedKarigar)
     return (
       <KarigarFormPage
-        karigar={selectedKarigar}
+        karigar={karigars.find((k) => k.id === selectedKarigar.id) ?? selectedKarigar}
         onSave={() => {
           refresh();
           setView("detail");

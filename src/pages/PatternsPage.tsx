@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef } from "react";
+import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import {
   useForm,
   useFieldArray,
@@ -201,6 +201,37 @@ function PatternFormPage({
     (sum, f) => sum + (Number(f.qtyPerPiece) || 0),
     0,
   );
+
+  // Reset form when pattern prop changes (to load fresh data after edit)
+  useEffect(() => {
+    if (pattern) {
+      form.reset({
+        patternNumber: pattern.patternNumber,
+        patternName: pattern.patternName,
+        categoryId: pattern.categoryId,
+        subcategory: pattern.subcategory ?? "",
+        patternSize: pattern.patternSize ?? "",
+        weightPerPiece: pattern.weightPerPiece,
+        weightUnit: pattern.weightUnit ?? "gram",
+        treeSize: pattern.treeSize,
+        stoneConfig: pattern.stoneConfig,
+        notes: pattern.notes ?? "",
+        isActive: pattern.isActive,
+      });
+      setImages(pattern.images || []);
+    } else {
+      form.reset({
+        stoneConfig: [],
+        isActive: true,
+        weightUnit: "gram",
+        treeSize: 10,
+        subcategory: "",
+        patternSize: "",
+        notes: "",
+      });
+      setImages([]);
+    }
+  }, [pattern, form]);
 
   const handleAddCategory = () => {
     if (!newCatName.trim()) return;
@@ -1042,7 +1073,7 @@ export default function PatternsPage() {
   if (view === "edit")
     return (
       <PatternFormPage
-        pattern={selectedPattern}
+        pattern={patterns.find((p) => p.id === selectedPattern?.id) ?? selectedPattern}
         onSave={() => {
           refresh();
           setView("detail");
