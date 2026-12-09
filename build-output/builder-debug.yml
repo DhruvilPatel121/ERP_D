@@ -96,7 +96,7 @@ nsis:
     !macroend
 
     !addplugindir /x86-unicode "C:\Users\HP\AppData\Local\electron-builder\Cache\nsis-resources-3.4.1\nsis-resources-3.4.1-2jx2y\plugins\x86-unicode"
-    !include "C:\Users\HP\AppData\Local\Temp\t-CIqvAi\3-messages.nsh"
+    !include "C:\Users\HP\AppData\Local\Temp\t-l5Ph4X\3-messages.nsh"
 
     Var newStartMenuLink
     Var oldStartMenuLink
