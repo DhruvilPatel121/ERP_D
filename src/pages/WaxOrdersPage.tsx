@@ -31,6 +31,7 @@ import {
   FileText,
 } from "lucide-react";
 import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
+import { useFormPersistence, useTabViewPersistence } from "@/hooks/useFormPersistence";
 import {
   getOrders,
   addOrder,
@@ -105,6 +106,7 @@ import type {
 } from "@/types/erp";
 
 type ViewMode = "list" | "party" | "order" | "new";
+const PERSISTABLE_WAX_VIEWS: ViewMode[] = ["new"];
 
 // ── Zod schema ─────────────────────────────────────────────────────────────────
 const orderItemSchema = z.object({
@@ -134,12 +136,14 @@ function OrderItemRow({
   patterns,
   roundingMode,
   onRemove,
+  onAdd,
   form,
 }: {
   index: number;
   patterns: Pattern[];
   roundingMode: "ceiling" | "floor" | "round";
   onRemove: () => void;
+  onAdd: () => void;
   form: ReturnType<typeof useForm<OrderFormValues>>;
 }) {
   const { control, setValue, getValues } = form;
@@ -343,13 +347,24 @@ function OrderItemRow({
       </td>
 
       <td className="px-3 py-2 text-center">
-        <button
-          type="button"
-          onClick={onRemove}
-          className="text-destructive hover:text-destructive/80 p-1 hover:bg-destructive/10 rounded transition-colors"
-        >
-          <X size={14} />
-        </button>
+        <div className="flex items-center justify-center gap-1">
+          <button
+            type="button"
+            onClick={onAdd}
+            className="text-primary hover:text-primary/80 p-1 hover:bg-primary/10 rounded transition-colors"
+            title="Add new row"
+          >
+            <Plus size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={onRemove}
+            className="text-destructive hover:text-destructive/80 p-1 hover:bg-destructive/10 rounded transition-colors"
+            title="Remove row"
+          >
+            <X size={14} />
+          </button>
+        </div>
       </td>
     </tr>
   );
@@ -452,7 +467,11 @@ function OrderQtyTypeRadio({
 // ── Main Wax Orders Page ─────────────────────────────────────────────────────
 export default function WaxOrdersPage() {
   const navigate = useNavigate();
-  const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [viewMode, setViewMode] = useTabViewPersistence<ViewMode>(
+    "/wax-orders",
+    "list",
+    PERSISTABLE_WAX_VIEWS,
+  );
   const [selectedParty, setSelectedParty] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [search, setSearch] = useState("");
@@ -466,13 +485,80 @@ export default function WaxOrdersPage() {
 
   // Load orders on mount and when view changes
   useEffect(() => {
-    setAllOrders(getOrders());
+    const orders = getOrders();
+    setAllOrders(orders);
+
+    // Auto-assign wax karigars for orders that don't have one assigned
+    orders.forEach((order) => {
+      const waxAssignments = order.karigarAssignments.filter((a) => a.type === "wax");
+      if (waxAssignments.length === 0) {
+        // Try to auto-assign based on pattern dice ranges
+        const patterns = getPatterns();
+        const karigars = getKarigars().filter((k) => k.isActive && k.type === "wax");
+
+        // Check each item in the order
+        for (const item of order.items) {
+          const pattern = patterns.find((p) => p.id === item.patternId);
+          if (pattern) {
+            const diceRange = findKarigarForPattern(pattern.patternNumber);
+            if (diceRange) {
+              const karigar = karigars.find((k) => k.id === diceRange.karigarId);
+              if (karigar) {
+                // Auto-assign this karigar to the order
+                const totalPieces = item.calculation.finishedPieces;
+                const totalGrams = totalPieces * item.snapshot.weightPerPiece;
+
+                const newAssignment: KarigarAssignment = {
+                  id: nanoid(),
+                  type: "wax",
+                  karigarId: karigar.id,
+                  karigarName: karigar.name,
+                  itemId: item.id,
+                  allottedPieces: totalPieces,
+                  allottedGrams: totalGrams,
+                  assignedAt: new Date().toISOString(),
+                };
+
+                const updatedAssignments = [...order.karigarAssignments, newAssignment];
+                updateOrder(order.id, { karigarAssignments: updatedAssignments });
+                toast.success(`Auto-assigned ${karigar.name} to ${pattern.patternNumber}`);
+                break; // Only auto-assign one karigar per order
+              }
+            }
+          }
+        }
+      }
+    });
   }, [viewMode]);
 
-  const customers = useMemo(() => getCustomers(), []);
-  const patterns = useMemo(() => getPatterns(), []);
-  const karigars = useMemo(() => getKarigars().filter((k) => k.isActive), []);
-  const appSettings = useMemo(() => getAppSettings(), []);
+  const [customers, setCustomers] = useState(() => getCustomers());
+  const [patterns, setPatterns] = useState(() => getPatterns());
+  const [karigars, setKarigars] = useState(() => getKarigars().filter((k) => k.isActive));
+  const [appSettings, setAppSettings] = useState(() => getAppSettings());
+
+  // Refresh data function
+  const refreshData = useCallback(() => {
+    setCustomers(getCustomers());
+    setPatterns(getPatterns());
+    setKarigars(getKarigars().filter((k) => k.isActive));
+    setAppSettings(getAppSettings());
+  }, []);
+
+  // Refresh data when component mounts
+  useEffect(() => {
+    refreshData();
+  }, [refreshData]);
+
+  // Refresh data when window regains focus
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshData();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [refreshData]);
 
   // Filter orders for wax work (wax-related statuses) - include ALL statuses to show completed orders
   const waxOrders = useMemo(() => {
@@ -562,10 +648,20 @@ export default function WaxOrdersPage() {
   }, [waxOrders, search, statusFilter, yearFilter, monthFilter, dateRange]);
 
   const handleStatusChange = useCallback((id: string, status: OrderStatus) => {
+    const order = allOrders.find((o) => o.id === id);
+    if (!order) return;
+
+    // Check if wax karigar is assigned before allowing status changes
+    const waxAssignments = order.karigarAssignments.filter((a) => a.type === "wax");
+    if (waxAssignments.length === 0) {
+      toast.error("Assign a wax karigar before changing the status");
+      return;
+    }
+
     updateOrder(id, { status });
     toast.success(`Status updated to ${ORDER_STATUS_LABELS[status]}`);
     setAllOrders(getOrders());
-  }, []);
+  }, [allOrders]);
 
   const handleDelete = useCallback(
     (id: string) => {
@@ -903,6 +999,13 @@ export default function WaxOrdersPage() {
               <Select
                 value={selectedOrder.status}
                 onValueChange={(newStatus) => {
+                  // Check if wax karigar is assigned before allowing status changes
+                  const waxAssignments = selectedOrder.karigarAssignments.filter((a) => a.type === "wax");
+                  if (waxAssignments.length === 0) {
+                    toast.error("Assign a wax karigar before changing the status");
+                    return;
+                  }
+
                   const updatedOrder = {
                     ...selectedOrder,
                     status: newStatus as OrderStatus,
@@ -1093,6 +1196,110 @@ export default function WaxOrdersPage() {
               </div>
             </div>
 
+            {/* Wax Karigar Assignment */}
+            <div className="card-l1">
+              <div className="px-4 py-2 border-b border-border bg-muted/30 flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Wax Karigar Assignment
+                </span>
+                {selectedOrder.karigarAssignments.filter((a) => a.type === "wax").length > 0 && (
+                  <span className="text-[10px] text-green-600 font-medium">
+                    Assigned
+                  </span>
+                )}
+              </div>
+              <div className="p-3">
+                {selectedOrder.karigarAssignments.filter((a) => a.type === "wax").length === 0 ? (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      No wax karigar assigned. Assign a karigar to proceed with status changes.
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Select
+                        value=""
+                        onValueChange={(karigarId) => {
+                          const karigar = karigars.find((k) => k.id === karigarId);
+                          if (!karigar) return;
+
+                          const totalPieces = selectedOrder.items.reduce(
+                            (s, i) => s + i.calculation.finishedPieces,
+                            0
+                          );
+                          const totalGrams = selectedOrder.items.reduce(
+                            (s, i) => s + (i.calculation.finishedPieces * i.snapshot.weightPerPiece),
+                            0
+                          );
+
+                          const newAssignment: KarigarAssignment = {
+                            id: nanoid(),
+                            type: "wax",
+                            karigarId: karigar.id,
+                            karigarName: karigar.name,
+                            itemId: "",
+                            allottedPieces: totalPieces,
+                            allottedGrams: totalGrams,
+                            assignedAt: new Date().toISOString(),
+                          };
+
+                          const updatedOrder = {
+                            ...selectedOrder,
+                            karigarAssignments: [...selectedOrder.karigarAssignments, newAssignment],
+                            updatedAt: new Date().toISOString(),
+                          };
+                          updateOrder(updatedOrder.id, updatedOrder);
+                          setSelectedOrder(updatedOrder);
+                          setAllOrders(getOrders());
+                          toast.success(`Assigned ${karigar.name} to this order`);
+                        }}
+                      >
+                        <SelectTrigger className="h-8 text-xs w-48" data-kbd-field>
+                          <SelectValue placeholder="Select wax karigar" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {karigars.filter((k) => k.type === "wax").map((k) => (
+                            <SelectItem key={k.id} value={k.id}>
+                              {k.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {selectedOrder.karigarAssignments.filter((a) => a.type === "wax").map((assignment) => (
+                      <div key={assignment.id} className="flex items-center justify-between bg-muted/30 rounded p-2">
+                        <div>
+                          <span className="font-medium text-xs">{assignment.karigarName}</span>
+                          <div className="text-[10px] text-muted-foreground">
+                            {assignment.allottedPieces} pcs · {assignment.allottedGrams.toFixed(2)}g
+                          </div>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-6 text-xs text-destructive hover:text-destructive"
+                          onClick={() => {
+                            const updatedOrder = {
+                              ...selectedOrder,
+                              karigarAssignments: selectedOrder.karigarAssignments.filter((a) => a.id !== assignment.id),
+                              updatedAt: new Date().toISOString(),
+                            };
+                            updateOrder(updatedOrder.id, updatedOrder);
+                            setSelectedOrder(updatedOrder);
+                            setAllOrders(getOrders());
+                            toast.success("Karigar assignment removed");
+                          }}
+                        >
+                          <X size={12} />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* Summary */}
             <div className="card-l1 p-3">
               <div className="grid grid-cols-2 gap-4 text-sm">
@@ -1159,16 +1366,41 @@ export default function WaxOrdersPage() {
 // ── Wax Order Form Component ───────────────────────────────────────────────────
 function WaxOrderFormView({ onCancel }: { onCancel: () => void }) {
   const navigate = useNavigate();
-  const customers = useMemo(() => getCustomers().filter((c) => c.isActive), []);
-  const patterns = useMemo(() => getPatterns(), []);
-  const appSettings = useMemo(() => getAppSettings(), []);
-  const karigars = useMemo(() => getKarigars().filter((k) => k.isActive), []);
-  const waxKarigars = useMemo(
-    () => karigars.filter((k) => k.type === "wax"),
-    [karigars],
-  );
-  const microDiamonds = useMemo(() => getMicroDiamonds(), []);
-  const adDiamonds = useMemo(() => getADDiamonds(), []);
+  const [customers, setCustomers] = useState(() => getCustomers().filter((c) => c.isActive));
+  const [patterns, setPatterns] = useState(() => getPatterns());
+  const [appSettings, setAppSettings] = useState(() => getAppSettings());
+  const [karigars, setKarigars] = useState(() => getKarigars().filter((k) => k.isActive));
+  const [microDiamonds, setMicroDiamonds] = useState(() => getMicroDiamonds());
+  const [adDiamonds, setADDiamonds] = useState(() => getADDiamonds());
+
+  // Refresh data function
+  const refreshData = useCallback(() => {
+    setCustomers(getCustomers().filter((c) => c.isActive));
+    setPatterns(getPatterns());
+    setAppSettings(getAppSettings());
+    setKarigars(getKarigars().filter((k) => k.isActive));
+    setMicroDiamonds(getMicroDiamonds());
+    setADDiamonds(getADDiamonds());
+  }, []);
+
+  // Refresh data when component mounts
+  useEffect(() => {
+    refreshData();
+  }, [refreshData]);
+
+  // Refresh data when window regains focus
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshData();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [refreshData]);
+
+  // Derived filtered lists
+  const waxKarigars = karigars.filter((k) => k.type === "wax");
 
   // Keyboard navigation for the form
   const { containerRef: formKeyboardRef } = useKeyboardNavigation({
@@ -1216,6 +1448,19 @@ function WaxOrderFormView({ onCancel }: { onCancel: () => void }) {
     control: form.control,
     name: "items",
   });
+
+  // Form persistence
+  const { clearPersistence, markAsDirty } = useFormPersistence('new_wax_order', {
+    onSave: () => form.getValues(),
+    onLoad: (data) => form.reset(data),
+    enabled: true,
+  });
+
+  // Watch form changes to mark as dirty
+  useEffect(() => {
+    const subscription = form.watch(() => markAsDirty());
+    return () => subscription.unsubscribe();
+  }, [form, markAsDirty]);
 
   // One order can be handed to several karigars, each with its own quantity
   const [waxAssignments, setWaxAssignments] = useState<KarigarAssignment[]>([]);
@@ -1480,6 +1725,7 @@ function WaxOrderFormView({ onCancel }: { onCancel: () => void }) {
 
     addOrder(order);
     toast.success("Wax order created successfully");
+    clearPersistence(); // Clear after successful save
     onCancel();
   };
 
@@ -1492,7 +1738,10 @@ function WaxOrderFormView({ onCancel }: { onCancel: () => void }) {
           <Button
             size="sm"
             variant="outline"
-            onClick={onCancel}
+            onClick={() => {
+              clearPersistence();
+              onCancel();
+            }}
             className="h-7 text-xs"
           >
             <X size={12} className="mr-1" />
@@ -1647,7 +1896,7 @@ function WaxOrderFormView({ onCancel }: { onCancel: () => void }) {
                         <th className="px-3 py-2 text-left text-xs font-semibold text-foreground border-r border-border w-32">
                           Notes
                         </th>
-                        <th className="px-3 py-2 text-center text-xs font-semibold text-foreground w-10"></th>
+                        <th className="px-3 py-2 text-center text-xs font-semibold text-foreground w-16">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1658,6 +1907,16 @@ function WaxOrderFormView({ onCancel }: { onCancel: () => void }) {
                           patterns={patterns}
                           roundingMode={appSettings.roundingMode}
                           onRemove={() => remove(i)}
+                          onAdd={() =>
+                            append({
+                              id: nanoid(),
+                              patternId: "",
+                              quantityType: "pieces",
+                              orderQuantity: 1,
+                              snapshot: null,
+                              notes: "",
+                            })
+                          }
                           form={form}
                         />
                       ))}
@@ -1739,7 +1998,10 @@ function WaxOrderFormView({ onCancel }: { onCancel: () => void }) {
               <Button
                 type="button"
                 variant="outline"
-                onClick={onCancel}
+                onClick={() => {
+                  clearPersistence();
+                  onCancel();
+                }}
                 className="h-8 text-xs"
               >
                 Cancel

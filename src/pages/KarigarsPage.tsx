@@ -24,6 +24,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
+import { useFormPersistence, useTabViewPersistence } from "@/hooks/useFormPersistence";
 import {
   getKarigars,
   addKarigar,
@@ -85,6 +86,7 @@ type ViewMode =
   | "add-wax"
   | "add-stone"
   | "edit";
+const PERSISTABLE_KARIGAR_VIEWS: ViewMode[] = ["add-wax", "add-stone"];
 
 function FieldRow({
   label,
@@ -310,6 +312,25 @@ function KarigarFormPage({
         },
   });
 
+  // Form persistence - only for new karigars (not when editing)
+  const { clearPersistence, markAsDirty } = useFormPersistence('new_karigar', {
+    onSave: () => form.getValues(),
+    onLoad: (data) => {
+      if (!karigar) {
+        form.reset(data);
+      }
+    },
+    enabled: !karigar, // Only enable for new karigars
+  });
+
+  // Watch form changes to mark as dirty (only for new karigars)
+  useEffect(() => {
+    if (!karigar) {
+      const subscription = form.watch(() => markAsDirty());
+      return () => subscription.unsubscribe();
+    }
+  }, [form, markAsDirty, karigar]);
+
   // Reset form when karigar prop changes (to load fresh data after edit)
   useEffect(() => {
     if (karigar) {
@@ -349,6 +370,7 @@ function KarigarFormPage({
       } else {
         addKarigar(v);
         toast.success("Karigar added");
+        clearPersistence(); // Clear after successful save (only for new karigars)
       }
       onSave();
     } catch (e) {
@@ -361,7 +383,10 @@ function KarigarFormPage({
     <div className="page-panel" ref={formKeyboardRef}>
       <div className="page-panel-header">
         <button
-          onClick={onCancel}
+          onClick={() => {
+            if (!karigar) clearPersistence();
+            onCancel();
+          }}
           className="flex items-center gap-1 text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={13} />
@@ -369,7 +394,10 @@ function KarigarFormPage({
         <Separator orientation="vertical" className="h-4" />
         <span
           className="text-[11px] text-muted-foreground cursor-pointer hover:text-foreground"
-          onClick={onCancel}
+          onClick={() => {
+            if (!karigar) clearPersistence();
+            onCancel();
+          }}
         >
           Karigars
         </span>
@@ -382,7 +410,10 @@ function KarigarFormPage({
           size="sm"
           variant="outline"
           className="h-7 text-xs"
-          onClick={onCancel}
+          onClick={() => {
+            if (!karigar) clearPersistence();
+            onCancel();
+          }}
         >
           <X size={12} className="mr-1" />
           Cancel
@@ -1704,7 +1735,11 @@ function KarigarsLanding({
 // ── Main Karigars Page ────────────────────────────────────────────────────────
 export default function KarigarsPage() {
   const [karigars, setKarigars] = useState<Karigar[]>(getKarigars);
-  const [view, setView] = useState<ViewMode>("landing");
+  const [view, setView] = useTabViewPersistence<ViewMode>(
+    "/karigars",
+    "landing",
+    PERSISTABLE_KARIGAR_VIEWS,
+  );
   const [selectedKarigar, setSelectedKarigar] = useState<Karigar | undefined>();
 
   const refresh = useCallback(() => setKarigars(getKarigars()), []);

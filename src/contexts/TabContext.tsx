@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode } from "react";
+import { clearPersistenceForPath } from "@/hooks/useFormPersistence";
 
 export interface Tab {
   id: string;
   title: string;
   path: string;
   isActive: boolean;
+  formData?: any; // Store form data for this tab
 }
 
 interface TabContextType {
@@ -13,6 +15,9 @@ interface TabContextType {
   addTab: (title: string, path: string) => void;
   closeTab: (tabId: string) => void;
   setActiveTab: (tabId: string) => void;
+  saveTabFormData: (tabId: string, data: any) => void;
+  getTabFormData: (tabId: string) => any;
+  clearTabFormData: (tabId: string) => void;
 }
 
 const TabContext = createContext<TabContextType | undefined>(undefined);
@@ -51,9 +56,14 @@ export function TabProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const closeTab = useCallback((tabId: string) => {
+    const closedTab = tabs.find((t) => t.id === tabId);
+    if (closedTab?.path) {
+      clearPersistenceForPath(closedTab.path);
+    }
+
     setTabs((prev) => {
       const newTabs = prev.filter((t) => t.id !== tabId);
-      
+
       if (activeTabId === tabId && newTabs.length > 0) {
         const lastTab = newTabs[newTabs.length - 1];
         setActiveTabId(lastTab.id);
@@ -62,14 +72,14 @@ export function TabProvider({ children }: { children: ReactNode }) {
           isActive: t.id === lastTab.id,
         }));
       }
-      
+
       if (newTabs.length === 0) {
         setActiveTabId(null);
       }
-      
+
       return newTabs;
     });
-  }, [activeTabId]);
+  }, [activeTabId, tabs]);
 
   const setActiveTab = useCallback((tabId: string) => {
     setTabs((prev) =>
@@ -81,6 +91,27 @@ export function TabProvider({ children }: { children: ReactNode }) {
     setActiveTabId(tabId);
   }, []);
 
+  const saveTabFormData = useCallback((tabId: string, data: any) => {
+    setTabs((prev) =>
+      prev.map((t) =>
+        t.id === tabId ? { ...t, formData: data } : t
+      )
+    );
+  }, []);
+
+  const getTabFormData = useCallback((tabId: string) => {
+    const tab = tabs.find((t) => t.id === tabId);
+    return tab?.formData;
+  }, [tabs]);
+
+  const clearTabFormData = useCallback((tabId: string) => {
+    setTabs((prev) =>
+      prev.map((t) =>
+        t.id === tabId ? { ...t, formData: undefined } : t
+      )
+    );
+  }, []);
+
   return (
     <TabContext.Provider
       value={{
@@ -89,6 +120,9 @@ export function TabProvider({ children }: { children: ReactNode }) {
         addTab,
         closeTab,
         setActiveTab,
+        saveTabFormData,
+        getTabFormData,
+        clearTabFormData,
       }}
     >
       {children}

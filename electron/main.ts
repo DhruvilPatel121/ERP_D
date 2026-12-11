@@ -4,6 +4,14 @@ const fs = require('fs');
 
 let mainWindow = null;
 
+// Set user data path to ensure data persists across installations
+// This is separate from the installation directory
+const userDataPath = path.join(app.getPath('appData'), 'aaradhana-silver-erp');
+app.setPath('userData', userDataPath);
+
+console.log('User data path:', userDataPath);
+console.log('App path:', app.getAppPath());
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1200,

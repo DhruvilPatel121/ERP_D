@@ -21,6 +21,7 @@ import {
   Filter,
 } from "lucide-react";
 import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
+import { useFormPersistence, useTabViewPersistence } from "@/hooks/useFormPersistence";
 import {
   getCustomers,
   addCustomer,
@@ -72,6 +73,7 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 type ViewMode = "list" | "detail" | "order-detail" | "add" | "edit";
+const PERSISTABLE_CUSTOMER_VIEWS: ViewMode[] = ["add"];
 
 function FieldRow({
   label,
@@ -131,6 +133,25 @@ function CustomerFormPage({
         },
   });
 
+  // Form persistence - only for new customers (not when editing)
+  const { clearPersistence, markAsDirty } = useFormPersistence('new_customer', {
+    onSave: () => form.getValues(),
+    onLoad: (data) => {
+      if (!customer) {
+        form.reset(data);
+      }
+    },
+    enabled: !customer, // Only enable for new customers
+  });
+
+  // Watch form changes to mark as dirty (only for new customers)
+  useEffect(() => {
+    if (!customer) {
+      const subscription = form.watch(() => markAsDirty());
+      return () => subscription.unsubscribe();
+    }
+  }, [form, markAsDirty, customer]);
+
   // Reset form when customer prop changes (to load fresh data after edit)
   useEffect(() => {
     if (customer) {
@@ -180,6 +201,7 @@ function CustomerFormPage({
       } else {
         addCustomer(values);
         toast.success("Customer added");
+        clearPersistence(); // Clear after successful save (only for new customers)
       }
       onSave();
     } catch (e) {
@@ -192,7 +214,10 @@ function CustomerFormPage({
     <div className="page-panel" ref={formKeyboardRef}>
       <div className="page-panel-header">
         <button
-          onClick={onCancel}
+          onClick={() => {
+            if (!customer) clearPersistence();
+            onCancel();
+          }}
           className="text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft size={13} />
@@ -200,7 +225,10 @@ function CustomerFormPage({
         <Separator orientation="vertical" className="h-4" />
         <span
           className="text-[11px] text-muted-foreground cursor-pointer hover:text-foreground"
-          onClick={onCancel}
+          onClick={() => {
+            if (!customer) clearPersistence();
+            onCancel();
+          }}
         >
           Customers
         </span>
@@ -213,7 +241,10 @@ function CustomerFormPage({
           size="sm"
           variant="outline"
           className="h-7 text-xs"
-          onClick={onCancel}
+          onClick={() => {
+            if (!customer) clearPersistence();
+            onCancel();
+          }}
         >
           <X size={12} className="mr-1" />
           Cancel
@@ -993,7 +1024,11 @@ export default function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>(getCustomers);
   const [search, setSearch] = useState("");
   const [yearFilter, setYearFilter] = useState("all");
-  const [view, setView] = useState<ViewMode>("list");
+  const [view, setView] = useTabViewPersistence<ViewMode>(
+    "/customers",
+    "list",
+    PERSISTABLE_CUSTOMER_VIEWS,
+  );
   const [selected, setSelected] = useState<Customer | undefined>();
   const [selectedOrder, setSelectedOrder] = useState<Order | undefined>();
   const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null);

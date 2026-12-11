@@ -37,6 +37,7 @@ export interface InsufficientStone {
   stoneName: string;
   stoneSize: string;
   shape?: string;
+  color?: string;
   requiredQty: number;
   availableQty: number;
   shortBy: number;
@@ -89,6 +90,7 @@ export function checkStoneAvailability(
           stoneType: "micro",
           stoneName: stock?.stoneName || `${req.stoneSize}`,
           stoneSize: req.stoneSize,
+          color: (stock as any)?.colour,
           requiredQty: req.requiredQty,
           availableQty: available,
           shortBy: req.requiredQty - available,
@@ -96,19 +98,30 @@ export function checkStoneAvailability(
       }
     } else {
       // AD diamond — match by size AND shape
-      const stock = adDiamonds.find(
-        (a) =>
-          normalizeSize(a.size) === normalizeSize(req.stoneSize) &&
-          normalizeShape(a.shape) === normalizeShape(req.shape) &&
-          a.isActive !== false,
-      );
+      const stock =
+        adDiamonds.find(
+          (a) =>
+            normalizeSize(a.size) === normalizeSize(req.stoneSize) &&
+            normalizeShape(a.shape) === normalizeShape(req.shape) &&
+            a.isActive !== false,
+        ) ??
+        adDiamonds.find(
+          (a) =>
+            normalizeSize(a.size) === normalizeSize(req.stoneSize) &&
+            a.isActive !== false,
+        );
       const available = stock?.quantity ?? 0;
       if (available < req.requiredQty) {
+        const shape = stock?.shape || req.shape || "";
+        const color = stock?.color || req.color || "";
+        const size = stock?.size || req.stoneSize || "";
+        const label = [shape, color, size].filter(Boolean).join(" ") || req.stoneName;
         insufficient.push({
           stoneType: "ad",
-          stoneName: stock?.stoneName || `${req.shape} ${req.stoneSize}`,
-          stoneSize: req.stoneSize,
-          shape: req.shape,
+          stoneName: stock?.stoneName || label,
+          stoneSize: size,
+          shape,
+          color,
           requiredQty: req.requiredQty,
           availableQty: available,
           shortBy: req.requiredQty - available,
@@ -129,8 +142,8 @@ export function buildRestockMessage(result: StoneAvailabilityResult): string {
   const lines = result.insufficient.map((s) => {
     const label =
       s.stoneType === "micro"
-        ? `Micro ${s.stoneName}`
-        : `AD ${s.stoneName}`;
+        ? `Micro Diamond (${s.stoneSize || s.stoneName}${s.color ? ` · ${s.color}` : ""})`
+        : `AD Diamond (${[s.shape, s.color, s.stoneSize].filter(Boolean).join(" ") || s.stoneName})`;
     return `- ${label}: need ${s.requiredQty.toLocaleString()}, only ${s.availableQty.toLocaleString()} in stock (short by ${s.shortBy.toLocaleString()})`;
   });
   return lines.join("\n");

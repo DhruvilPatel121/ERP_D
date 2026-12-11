@@ -23,6 +23,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
+import { useFormPersistence, useTabViewPersistence } from "@/hooks/useFormPersistence";
 import {
   getPatterns,
   addPattern,
@@ -58,6 +59,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Combobox, type ComboboxOption } from "@/components/common/Combobox";
 import type {
   Pattern,
   ItemCategory,
@@ -91,6 +93,7 @@ const patternSchema = z.object({
 type FormValues = z.infer<typeof patternSchema>;
 
 type ViewMode = "list" | "detail" | "add" | "edit";
+const PERSISTABLE_PATTERN_VIEWS: ViewMode[] = ["add"];
 
 function FieldRow({
   label,
@@ -123,27 +126,44 @@ function StoneSelector({
   adStones: ADDiamond[];
 }) {
   const stones = stoneType === "micro" ? microStones : adStones;
+
+  // Build options based on stone type
+  const options: ComboboxOption[] = useMemo(() => {
+    return stones
+      .filter((s) => s.isActive !== false)
+      .map((s) => {
+        if (stoneType === "micro") {
+          return {
+            value: s.id,
+            label: `${s.stoneName} (${s.size})`,
+          };
+        } else {
+          // For AD diamonds, show shape, color, and size
+          const shape = s.shape || "";
+          const color = s.color || "";
+          const size = s.size || "";
+          const label = [shape, color, size].filter(Boolean).join(" ") || s.stoneName || "Unknown";
+          return {
+            value: s.id,
+            label,
+          };
+        }
+      });
+  }, [stones, stoneType]);
+
+  const selectedOption = options.find((o) => o.value === value);
+
   return (
-    <Select
-      value={value}
-      onValueChange={(id) => {
+    <Combobox
+      options={options}
+      value={value ?? ""}
+      onChange={(id) => {
         const s = stones.find((x) => x.id === id);
         if (s) onChange(s.id, s.stoneName, s.size, s.shape);
       }}
-    >
-      <SelectTrigger className="h-8 text-xs" data-kbd-field>
-        <SelectValue placeholder="Select stone" />
-      </SelectTrigger>
-      <SelectContent>
-        {stones
-          .filter((s) => s.isActive)
-          .map((s) => (
-            <SelectItem key={s.id} value={s.id}>
-              {s.stoneName} ({s.size})
-            </SelectItem>
-          ))}
-      </SelectContent>
-    </Select>
+      placeholder="Select stone"
+      className="h-8 text-xs"
+    />
   );
 }
 
@@ -162,9 +182,25 @@ function PatternFormPage({
   const [images, setImages] = useState<string[]>(pattern?.images || []);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const microStones = useMemo(() => getMicroDiamonds(), []);
-  const adStones = useMemo(() => getADDiamonds(), []);
+  const [microStones, setMicroStones] = useState(() => getMicroDiamonds());
+  const [adStones, setAdStones] = useState(() => getADDiamonds());
   const allPatterns = useMemo(() => getPatterns(), []);
+
+  // Refresh data when window regains focus
+  const refreshData = useCallback(() => {
+    setMicroStones(getMicroDiamonds());
+    setAdStones(getADDiamonds());
+  }, []);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshData();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [refreshData]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(patternSchema) as Resolver<FormValues>,
@@ -201,6 +237,32 @@ function PatternFormPage({
     (sum, f) => sum + (Number(f.qtyPerPiece) || 0),
     0,
   );
+
+  // Form persistence - only for new patterns (not when editing)
+  const { clearPersistence, markAsDirty } = useFormPersistence('new_pattern', {
+    onSave: () => form.getValues(),
+    onLoad: (data) => {
+      if (!pattern) {
+        form.reset(data);
+      }
+    },
+    enabled: !pattern, // Only enable for new patterns
+  });
+
+  // Clear persistence on mount to ensure fresh start when tab is reopened
+  useEffect(() => {
+    if (!pattern) {
+      clearPersistence();
+    }
+  }, [clearPersistence, pattern]);
+
+  // Watch form changes to mark as dirty (only for new patterns)
+  useEffect(() => {
+    if (!pattern) {
+      const subscription = form.watch(() => markAsDirty());
+      return () => subscription.unsubscribe();
+    }
+  }, [form, markAsDirty, pattern]);
 
   // Reset form when pattern prop changes (to load fresh data after edit)
   useEffect(() => {
@@ -291,6 +353,7 @@ function PatternFormPage({
       } else {
         addPattern(payload);
         toast.success("Pattern added");
+        clearPersistence(); // Clear after successful save (only for new patterns)
       }
       onSave();
     } catch (e) {
@@ -331,7 +394,10 @@ function PatternFormPage({
 
       <div className="page-panel-header">
         <button
-          onClick={onCancel}
+          onClick={() => {
+            if (!pattern) clearPersistence();
+            onCancel();
+          }}
           className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft size={13} />
@@ -339,7 +405,10 @@ function PatternFormPage({
         <Separator orientation="vertical" className="h-4" />
         <span
           className="text-[11px] text-muted-foreground cursor-pointer hover:text-foreground"
-          onClick={onCancel}
+          onClick={() => {
+            if (!pattern) clearPersistence();
+            onCancel();
+          }}
         >
           Patterns
         </span>
@@ -352,7 +421,10 @@ function PatternFormPage({
           size="sm"
           variant="outline"
           className="h-7 text-xs"
-          onClick={onCancel}
+          onClick={() => {
+            if (!pattern) clearPersistence();
+            onCancel();
+          }}
         >
           <X size={12} className="mr-1" />
           Cancel
@@ -672,7 +744,7 @@ function PatternFormPage({
                         <th>Stone</th>
                         <th>Size</th>
                         <th>Qty/Piece</th>
-                        <th></th>
+                        <th className="w-16">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -736,13 +808,34 @@ function PatternFormPage({
                             />
                           </td>
                           <td>
-                            <button
-                              type="button"
-                              onClick={() => remove(i)}
-                              className="text-destructive hover:text-destructive/80"
-                            >
-                              <X size={12} />
-                            </button>
+                            <div className="flex items-center justify-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  append({
+                                    id: nanoid(),
+                                    stoneType: "micro",
+                                    stoneId: "",
+                                    stoneName: "",
+                                    stoneSize: "",
+                                    shape: "",
+                                    qtyPerPiece: 1,
+                                  })
+                                }
+                                className="text-primary hover:text-primary/80 p-1 hover:bg-primary/10 rounded transition-colors"
+                                title="Add new row"
+                              >
+                                <Plus size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => remove(i)}
+                                className="text-destructive hover:text-destructive/80 p-1 hover:bg-destructive/10 rounded transition-colors"
+                                title="Remove row"
+                              >
+                                <X size={12} />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -999,12 +1092,23 @@ export default function PatternsPage() {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [yearFilter, setYearFilter] = useState("all");
-  const [view, setView] = useState<ViewMode>("list");
+  const [view, setView] = useTabViewPersistence<ViewMode>(
+    "/patterns",
+    "list",
+    PERSISTABLE_PATTERN_VIEWS,
+  );
   const [selectedPattern, setSelectedPattern] = useState<Pattern | undefined>();
   const [deleteTarget, setDeleteTarget] = useState<Pattern | null>(null);
   const [showInactive, setShowInactive] = useState(false);
 
   const refresh = useCallback(() => setPatterns(getPatterns()), []);
+
+  // Form persistence for new pattern
+  const { clearPersistence } = useFormPersistence('new_pattern', {
+    onSave: () => ({}),
+    onLoad: () => {},
+    enabled: false,
+  });
 
   const allCategories = useMemo(() => {
     const set = new Map<string, string>();
@@ -1068,7 +1172,10 @@ export default function PatternsPage() {
 
   if (view === "add")
     return (
-      <PatternFormPage onSave={handleSaved} onCancel={() => setView("list")} />
+      <PatternFormPage onSave={handleSaved} onCancel={() => {
+        clearPersistence();
+        setView("list");
+      }} />
     );
   if (view === "edit")
     return (

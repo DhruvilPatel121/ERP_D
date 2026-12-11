@@ -18,6 +18,7 @@ import {
   FileText,
 } from "lucide-react";
 import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
+import { useFormPersistence } from "@/hooks/useFormPersistence";
 import {
   getMicroDiamonds,
   saveMicroDiamonds,
@@ -226,6 +227,25 @@ function MicroDiamondFormPage({
       : { isActive: true, quantity: 0, weight: 0, pricePer1000: 0 },
   });
 
+  // Form persistence - only for new stones (not when editing)
+  const { clearPersistence, markAsDirty } = useFormPersistence('new_micro_diamond', {
+    onSave: () => form.getValues(),
+    onLoad: (data) => {
+      if (!stone) {
+        form.reset(data);
+      }
+    },
+    enabled: !stone, // Only enable for new stones
+  });
+
+  // Watch form changes to mark as dirty (only for new stones)
+  useEffect(() => {
+    if (!stone) {
+      const subscription = form.watch(() => markAsDirty());
+      return () => subscription.unsubscribe();
+    }
+  }, [form, markAsDirty, stone]);
+
   // Reset form when stone prop changes (to load fresh data after edit)
   useEffect(() => {
     if (stone) {
@@ -283,6 +303,7 @@ function MicroDiamondFormPage({
           isActive: v.isActive,
         });
         toast.success("Micro diamond added");
+        clearPersistence(); // Clear after successful save (only for new stones)
       }
       onSave();
     } catch (e) {
@@ -295,7 +316,10 @@ function MicroDiamondFormPage({
     <div className="page-panel">
       <div className="page-panel-header">
         <button
-          onClick={onCancel}
+          onClick={() => {
+            if (!stone) clearPersistence();
+            onCancel();
+          }}
           className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft size={13} />
@@ -303,7 +327,10 @@ function MicroDiamondFormPage({
         <Separator orientation="vertical" className="h-4" />
         <span
           className="text-[11px] text-muted-foreground cursor-pointer hover:text-foreground"
-          onClick={onCancel}
+          onClick={() => {
+            if (!stone) clearPersistence();
+            onCancel();
+          }}
         >
           Stones
         </span>
@@ -318,7 +345,10 @@ function MicroDiamondFormPage({
           size="sm"
           variant="outline"
           className="h-7 text-xs"
-          onClick={onCancel}
+          onClick={() => {
+            if (!stone) clearPersistence();
+            onCancel();
+          }}
         >
           <X size={12} className="mr-1" />
           Cancel
@@ -684,15 +714,34 @@ function ADDiamondFormPage({
           pricePerPiece: stone.price_per_piece || 0,
           isActive: stone.isActive !== false,
         }
-      : { 
+      : {
           shapeId: selectedShape?.id?.toString() || "",
           color: selectedColor || "",
-          isActive: true, 
-          quantity: 0, 
-          weight: 0, 
-          pricePerPiece: 0 
+          isActive: true,
+          quantity: 0,
+          weight: 0,
+          pricePerPiece: 0
         },
   });
+
+  // Form persistence - only for new stones (not when editing)
+  const { clearPersistence, markAsDirty } = useFormPersistence('new_ad_diamond', {
+    onSave: () => form.getValues(),
+    onLoad: (data) => {
+      if (!stone) {
+        form.reset(data);
+      }
+    },
+    enabled: !stone, // Only enable for new stones
+  });
+
+  // Watch form changes to mark as dirty (only for new stones)
+  useEffect(() => {
+    if (!stone) {
+      const subscription = form.watch(() => markAsDirty());
+      return () => subscription.unsubscribe();
+    }
+  }, [form, markAsDirty, stone]);
 
   // Reset form when stone prop changes (to load fresh data after edit)
   useEffect(() => {
@@ -774,6 +823,7 @@ function ADDiamondFormPage({
           isActive: v.isActive,
         });
         toast.success("AD diamond added");
+        clearPersistence(); // Clear after successful save (only for new stones)
       }
       onSave();
     } catch (e) {
@@ -786,7 +836,10 @@ function ADDiamondFormPage({
     <div className="page-panel">
       <div className="page-panel-header">
         <button
-          onClick={onCancel}
+          onClick={() => {
+            if (!stone) clearPersistence();
+            onCancel();
+          }}
           className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft size={13} />
@@ -794,7 +847,10 @@ function ADDiamondFormPage({
         <Separator orientation="vertical" className="h-4" />
         <span
           className="text-[11px] text-muted-foreground cursor-pointer hover:text-foreground"
-          onClick={onCancel}
+          onClick={() => {
+            if (!stone) clearPersistence();
+            onCancel();
+          }}
         >
           Stones
         </span>
@@ -809,7 +865,10 @@ function ADDiamondFormPage({
           size="sm"
           variant="outline"
           className="h-7 text-xs"
-          onClick={onCancel}
+          onClick={() => {
+            if (!stone) clearPersistence();
+            onCancel();
+          }}
         >
           <X size={12} className="mr-1" />
           Cancel

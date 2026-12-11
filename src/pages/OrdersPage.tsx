@@ -30,6 +30,7 @@ import {
   Gem,
 } from "lucide-react";
 import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
+import { useFormPersistence, useTabViewPersistence } from "@/hooks/useFormPersistence";
 import {
   getOrders,
   addOrder,
@@ -595,12 +596,14 @@ function OrderItemRow({
   patterns,
   roundingMode,
   onRemove,
+  onAdd,
   form,
 }: {
   index: number;
   patterns: Pattern[];
   roundingMode: "ceiling" | "floor" | "round";
   onRemove: () => void;
+  onAdd: () => void;
   form: ReturnType<typeof useForm<OrderFormValues>>;
 }) {
   const { control, setValue, getValues } = form;
@@ -804,13 +807,24 @@ function OrderItemRow({
       </td>
 
       <td className="px-3 py-2 text-center">
-        <button
-          type="button"
-          onClick={onRemove}
-          className="text-destructive hover:text-destructive/80 p-1 hover:bg-destructive/10 rounded transition-colors"
-        >
-          <X size={14} />
-        </button>
+        <div className="flex items-center justify-center gap-1">
+          <button
+            type="button"
+            onClick={onAdd}
+            className="text-primary hover:text-primary/80 p-1 hover:bg-primary/10 rounded transition-colors"
+            title="Add new row"
+          >
+            <Plus size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={onRemove}
+            className="text-destructive hover:text-destructive/80 p-1 hover:bg-destructive/10 rounded transition-colors"
+            title="Remove row"
+          >
+            <X size={14} />
+          </button>
+        </div>
       </td>
     </tr>
   );
@@ -818,18 +832,39 @@ function OrderItemRow({
 
 // ── New Order Full-Page Form ───────────────────────────────────────────────────
 function NewOrderPage({ onClose }: { onClose: () => void }) {
-  const customers = useMemo(() => getCustomers().filter((c) => c.isActive), []);
-  const patterns = useMemo(() => getPatterns(), []);
-  const appSettings = useMemo(() => getAppSettings(), []);
-  const karigars = useMemo(() => getKarigars().filter((k) => k.isActive), []);
-  const waxKarigars = useMemo(
-    () => karigars.filter((k) => k.type === "wax"),
-    [karigars],
-  );
-  const stoneKarigars = useMemo(
-    () => karigars.filter((k) => k.type === "stone"),
-    [karigars],
-  );
+  // Use state to allow data refresh when page becomes visible
+  const [customers, setCustomers] = useState(() => getCustomers().filter((c) => c.isActive));
+  const [patterns, setPatterns] = useState(() => getPatterns());
+  const [appSettings, setAppSettings] = useState(() => getAppSettings());
+  const [karigars, setKarigars] = useState(() => getKarigars().filter((k) => k.isActive));
+
+  // Refresh data function
+  const refreshData = useCallback(() => {
+    setCustomers(getCustomers().filter((c) => c.isActive));
+    setPatterns(getPatterns());
+    setAppSettings(getAppSettings());
+    setKarigars(getKarigars().filter((k) => k.isActive));
+  }, []);
+
+  // Refresh data when component mounts
+  useEffect(() => {
+    refreshData();
+  }, [refreshData]);
+
+  // Refresh data when window regains focus (user switches back to this page)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshData();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [refreshData]);
+
+  // Derived filtered lists
+  const waxKarigars = karigars.filter((k) => k.type === "wax");
+  const stoneKarigars = karigars.filter((k) => k.type === "stone");
 
   // Keyboard navigation for the form
   const { containerRef: formKeyboardRef } = useKeyboardNavigation({
@@ -860,6 +895,19 @@ function NewOrderPage({ onClose }: { onClose: () => void }) {
     control: form.control,
     name: "items",
   });
+
+  // Form persistence
+  const { clearPersistence, markAsDirty } = useFormPersistence('new_order', {
+    onSave: () => form.getValues(),
+    onLoad: (data) => form.reset(data),
+    enabled: true,
+  });
+
+  // Watch form changes to mark as dirty
+  useEffect(() => {
+    const subscription = form.watch(() => markAsDirty());
+    return () => subscription.unsubscribe();
+  }, [form, markAsDirty]);
 
   // One order can be handed to several karigars, each with its own quantity
   const [waxAssignments, setWaxAssignments] = useState<KarigarAssignment[]>([]);
@@ -974,8 +1022,14 @@ function NewOrderPage({ onClose }: { onClose: () => void }) {
               );
               if (!micro || (micro.quantity || 0) < totalRequired) {
                 const available = micro?.quantity || 0;
+                const microLabel = [
+                  micro?.size ? `${micro.size}${micro.size.includes("mm") ? "" : "mm"}` : `${stoneReq.stoneSize}mm`,
+                  (micro as any)?.colour,
+                ]
+                  .filter(Boolean)
+                  .join(" ");
                 toast.error(
-                  `Insufficient ${stoneReq.stoneSize}mm micro diamonds. Required: ${totalRequired}, Available: ${available}`,
+                  `Insufficient Micro Diamond (${microLabel}). Required: ${totalRequired}, Available: ${available}`,
                 );
                 return;
               }
@@ -1007,8 +1061,24 @@ function NewOrderPage({ onClose }: { onClose: () => void }) {
 
               if (!foundAd || (foundAd.quantity || 0) < totalRequired) {
                 const available = foundAd?.quantity || 0;
+                const matchedAd =
+                  foundAd ??
+                  adDiamonds.find(
+                    (a) =>
+                      normalizeSize(a.size) === normalizedReqSize &&
+                      normalizeShape(a.shape) === normalizedReqShape &&
+                      a.isActive !== false,
+                  ) ??
+                  adDiamonds.find(
+                    (a) =>
+                      normalizeSize(a.size) === normalizedReqSize &&
+                      a.isActive !== false,
+                  );
+                const shape = matchedAd?.shape || stoneReq.shape || "";
+                const color = matchedAd?.color || stoneReq.color || "";
+                const size = matchedAd?.size || stoneReq.stoneSize || "";
                 toast.error(
-                  `Insufficient ${stoneReq.shape} ${stoneReq.stoneSize} AD diamonds. Required: ${totalRequired}, Available: ${available}`,
+                  `Insufficient ${shape} ${color} ${size} AD diamonds. Required: ${totalRequired}, Available: ${available}`,
                 );
                 return;
               }
@@ -1241,6 +1311,7 @@ function NewOrderPage({ onClose }: { onClose: () => void }) {
       });
 
       toast.success("Order created successfully");
+      clearPersistence(); // Clear after successful save
       onClose();
     } catch (e) {
       toast.error("Failed to create order");
@@ -1252,7 +1323,10 @@ function NewOrderPage({ onClose }: { onClose: () => void }) {
     <div className="page-panel" ref={formKeyboardRef}>
       <div className="page-panel-header">
         <button
-          onClick={onClose}
+          onClick={() => {
+            clearPersistence();
+            onClose();
+          }}
           className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft size={13} />
@@ -1260,7 +1334,10 @@ function NewOrderPage({ onClose }: { onClose: () => void }) {
         <Separator orientation="vertical" className="h-4" />
         <span
           className="text-[11px] text-muted-foreground cursor-pointer hover:text-foreground"
-          onClick={onClose}
+          onClick={() => {
+            clearPersistence();
+            onClose();
+          }}
         >
           Orders
         </span>
@@ -1271,7 +1348,10 @@ function NewOrderPage({ onClose }: { onClose: () => void }) {
           size="sm"
           variant="outline"
           className="h-7 text-xs"
-          onClick={onClose}
+          onClick={() => {
+            clearPersistence();
+            onClose();
+          }}
         >
           <X size={12} className="mr-1" />
           Cancel
@@ -1478,7 +1558,7 @@ function NewOrderPage({ onClose }: { onClose: () => void }) {
                         <th className="px-3 py-2 text-left text-xs font-semibold text-foreground border-r border-border w-32">
                           Notes
                         </th>
-                        <th className="px-3 py-2 text-center text-xs font-semibold text-foreground w-10"></th>
+                        <th className="px-3 py-2 text-center text-xs font-semibold text-foreground w-16">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1489,6 +1569,16 @@ function NewOrderPage({ onClose }: { onClose: () => void }) {
                           patterns={patterns}
                           roundingMode={appSettings.roundingMode}
                           onRemove={() => remove(i)}
+                          onAdd={() =>
+                            append({
+                              id: nanoid(),
+                              patternId: "",
+                              quantityType: "pieces",
+                              orderQuantity: 0,
+                              snapshot: null as unknown as OrderItem["snapshot"],
+                              notes: "",
+                            })
+                          }
                           form={form}
                         />
                       ))}
@@ -1537,9 +1627,15 @@ function NewOrderPage({ onClose }: { onClose: () => void }) {
   );
 }
 
+const PERSISTABLE_ORDER_VIEWS: ("list" | "new" | "party")[] = ["new"];
+
 export default function OrdersPage() {
   const navigate = useNavigate();
-  const [view, setView] = useState<"list" | "new" | "party">("list");
+  const [view, setView] = useTabViewPersistence<"list" | "new" | "party">(
+    "/orders",
+    "list",
+    PERSISTABLE_ORDER_VIEWS,
+  );
   const [selectedParty, setSelectedParty] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Order | null>(null);
   const [search, setSearch] = useState("");

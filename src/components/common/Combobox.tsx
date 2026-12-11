@@ -43,6 +43,14 @@ export function Combobox({
 
   const selectedOption = options.find((opt) => opt.value === value);
 
+  // If the current value is not in the options, clear it (for data refresh scenarios)
+  React.useEffect(() => {
+    if (value && !selectedOption) {
+      onChange("");
+      setSearch("");
+    }
+  }, [value, selectedOption, onChange]);
+
   const filteredOptions = React.useMemo(() => {
     if (!search) return options;
     const searchLower = search.toLowerCase();
