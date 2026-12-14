@@ -980,15 +980,9 @@ export default function StoneOrdersPage() {
                 }}
               >
                 <SelectTrigger className="h-7 text-xs w-32" data-kbd-field>
-                  <SelectValue />
+                  <SelectValue placeholder="Select status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="assigned">Assigned</SelectItem>
-                  <SelectItem value="wax_in_progress">
-                    Wax In Progress
-                  </SelectItem>
-                  <SelectItem value="wax_completed">Wax Completed</SelectItem>
                   <SelectItem value="stone_setting_pending">
                     Stone Setting Pending
                   </SelectItem>

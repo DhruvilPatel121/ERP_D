@@ -17,7 +17,7 @@
         "arch": ["x64"]
       }
     ],
-    "icon": "public/favicon.png"
+    "icon": "public/app-icon.ico"
   },
   "nsis": {
     "oneClick": false,

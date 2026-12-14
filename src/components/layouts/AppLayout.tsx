@@ -97,17 +97,25 @@ function NavLink({
   onClick?: () => void;
 }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const isActive =
     location.pathname === item.href ||
     (item.href !== "/dashboard" && location.pathname.startsWith(item.href));
   const Icon = item.icon;
 
+  const handleClick = (e: React.MouseEvent) => {
+    // Always navigate to the base href (main page) when clicking sidebar item
+    // This ensures that if user is deep in a page (e.g., /customers/123), clicking "Customers" goes to /customers
+    // Always navigate, even if the current path starts with the href
+    navigate(item.href);
+    if (onClick) onClick();
+  };
+
   const inner = (
-    <Link
-      to={item.href}
-      onClick={onClick}
+    <button
+      onClick={handleClick}
       className={cn(
-        "flex items-center gap-2.5 px-2.5 py-2 rounded text-[12.5px] font-medium transition-all duration-100 select-none",
+        "flex items-center gap-2.5 px-2.5 py-2 rounded text-[12.5px] font-medium transition-all duration-100 select-none w-full text-left border-none bg-transparent cursor-pointer",
         "text-[hsl(var(--sidebar-foreground)/0.65)] hover:bg-[hsl(var(--sidebar-accent))] hover:text-[hsl(var(--sidebar-foreground))]",
         isActive &&
           "bg-[hsl(var(--sidebar-accent))] text-[hsl(var(--sidebar-foreground))] border-l-[3px] border-[hsl(var(--sidebar-primary))] pl-[calc(0.625rem-1px)]",
@@ -118,7 +126,7 @@ function NavLink({
       {!collapsed && (
         <span className="truncate leading-none">{item.label}</span>
       )}
-    </Link>
+    </button>
   );
 
   if (collapsed) {

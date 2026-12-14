@@ -1036,20 +1036,6 @@ export default function WaxOrdersPage() {
                     Wax In Progress
                   </SelectItem>
                   <SelectItem value="wax_completed">Wax Completed</SelectItem>
-                  <SelectItem value="stone_setting_pending">
-                    Stone Setting Pending
-                  </SelectItem>
-                  <SelectItem value="stone_setting_in_progress">
-                    Stone Setting In Progress
-                  </SelectItem>
-                  <SelectItem value="stone_setting_completed">
-                    Stone Setting Completed
-                  </SelectItem>
-                  <SelectItem value="production_completed">
-                    Production Completed
-                  </SelectItem>
-                  <SelectItem value="ready">Ready</SelectItem>
-                  <SelectItem value="delivered">Delivered</SelectItem>
                 </SelectContent>
               </Select>
               <DropdownMenu>
